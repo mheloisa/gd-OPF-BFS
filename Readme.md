@@ -2,3 +2,4 @@ Este projeto visa o planejamento ótimo da Geração Distribuída - GD (alocaç�
     - Perdas ativas totais no alimentador;
     - Melhorar o perfil de tensão (manter dentro dos limites).
 
+Isso é uma alteração
