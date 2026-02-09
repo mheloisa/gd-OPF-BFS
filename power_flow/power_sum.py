@@ -4,9 +4,25 @@ import numpy as np
 class PowerFlowBFS:
     """
     This class implements the Backward/Forward Sweep (BFS) power flow algorithm for radial distribution networks.
+
+    Attributes:
+    - network: An instance of radialNetwork representing the electrical network.
+    - tol: Tolerance for convergence.
+    - max_iter: Maximum number of iterations allowed.
+    - V_mag: Voltage magnitudes at each bus [p.u.].
+    - P_inj: Active power injections at each bus [MW].
+    - P_branch: Active power flows in each branch [MW].
+    - delta_P_branch: Active power losses in each branch [MW].
+    - Q_inj: Reactive power injections at each bus [MVar].
+    - Q_branch: Reactive power flows in each branch [MVar].
+    - delta_Q_branch: Reactive power losses in each branch [MVar].
+    - convergiu: Convergence flag.
+    
+    Methods:
+    - solve_power_flow(radialNetwork, verbose): Solves the power flow using the BFS method.
     """
-    def __init__(self, radial_network, tol=1e-3, max_iter=10):
-        self.network = radial_network
+    def __init__(self, radialNetwork, tol=1e-3, max_iter=10):
+        self.network = radialNetwork
         self.tol = tol
         self.max_iter = max_iter
 
@@ -18,22 +34,22 @@ class PowerFlowBFS:
         self.Q_branch = []                       # Reactive power flows in each branch [MVar]
         self.delta_Q_branch = []                 # Reactive power losses in each branch [MVar]
 
-        self.convergiu = False                   # Convergence flag
+        self.convergence = False                   # Convergence flag
 
-    def solve_power_flow(self, radial_network, verbose = False):
+    def solve_power_flow(self, radialNetwork, verbose = False):
         """
         Solves the power flow using the Backward/Forward Sweep method.
         """
-        if len (radial_network.forward) == 0 or len(radial_network.backward) == 0:
-            radial_network.tree_construction()
-            radial_network.validate_radial()
-            radial_network.ordenate()
-            radial_network.calc_levels()
-        
-        n_bus = radial_network.n_bus
+        if len (radialNetwork.forward) == 0 or len(radialNetwork.backward) == 0:
+            radialNetwork.tree_construction()
+            radialNetwork.validate_radial()
+            radialNetwork.ordenate()
+            radialNetwork.calc_levels()
+
+        n_bus = radialNetwork.n_bus
         self.V_mag = np.zeros(n_bus)
-        self.V_mag[radial_network.slack_bus] = radial_network.V_base[0]
-        self.P_inj, self.Q_inj = radial_network.net_power_injections()
+        self.V_mag[radialNetwork.slack_bus] = radialNetwork.V_base[0]
+        self.P_inj, self.Q_inj = radialNetwork.net_power_injections()
         self.P_branch = np.zeros(n_bus)
         self.Q_branch =  np.zeros(n_bus)
         self.delta_P_branch = np.zeros(n_bus)
@@ -44,18 +60,18 @@ class PowerFlowBFS:
         dPt = 1.0
         dQt = 1.0
 
-        self.convergiu = False
+        self.convergence = False
 
         k = 0
         while k <= self.max_iter:
             k += 1
 
             # Backward sweep
-            for j in radial_network.backward:
+            for j in radialNetwork.backward:
                 sum_P = 0.0
                 sum_Q = 0.0
 
-                for child in radial_network.children[j]:
+                for child in radialNetwork.children[j]:
                     sum_P += self.P_branch[child] + self.delta_P_branch[child]
                     sum_Q += self.Q_branch[child] + self.delta_Q_branch[child]
 
@@ -63,11 +79,11 @@ class PowerFlowBFS:
                 self.Q_branch[j] = self.Q_inj[j] + sum_Q
         
             #Forward sweep
-            for j in radial_network.forward:
-                k_fat = radial_network.fathers[j]
+            for j in radialNetwork.forward:
+                k_fat = radialNetwork.fathers[j]
                 Vk = self.V_mag[k_fat]
-                R = radial_network.R[j]
-                X = radial_network.X[j]
+                R = radialNetwork.R[j]
+                X = radialNetwork.X[j]
                 Pk = self.P_branch[j]
                 Qk = self.Q_branch[j]
 
@@ -87,19 +103,28 @@ class PowerFlowBFS:
                     print(f"MSP convergiu em {k} iterações")
                 break
 
-            if k > self.max_iter and verbose:
-                print(f"AVISO: MSP não convergiu em {self.kmax} iterações")
+        if k > self.max_iter and verbose:
+            print(f"AVISO: MSP não convergiu em {self.max_iter} iterações")
 
-            if verbose:
-                tensions = [self.V_mag[i] for i in radial_network.forward if self.V_mag[i] > 0]
-                if tensions:
-                    print(f"\nEstatísticas de Tensão:")
-                    print(f"  Vmin = {min(tensions):.4f} kV")
-                    print(f"  Vmax = {max(tensions):.4f} kV")
-                
-                print(f"\nPerdas Totais:")
-                print(f"  Ativas: {dPt:.6f} MW")
-                print(f"  Reativas: {dQt:.6f} Mvar")
+        if verbose:
+            V_pu = np.divide(
+            self.V_mag, radialNetwork.V_base,
+            out=np.full_like(self.V_mag, np.nan),
+            where=radialNetwork.V_base > 0
+        )
+            print(f"\nPerdas Totais:")
+            print(f"  Ativas: {dPt:.6f} MW")
+            print(f"  Reativas: {dQt:.6f} MVAr")
+
+        idx = np.arange(radialNetwork.n_bus) != radialNetwork.slack_bus
+        V_pu_valid = V_pu[idx]
+        V_pu_valid = V_pu_valid[np.isfinite(V_pu_valid) & (V_pu_valid > 0)]
+
+        if V_pu_valid.size:
+            print(f"\nEstatísticas de Tensão (p.u.):")
+            print(f"  Vmin = {V_pu_valid.min():.4f} pu")
+            print(f"  Vmax = {V_pu_valid.max():.4f} pu")
+
 
         return dPt
 

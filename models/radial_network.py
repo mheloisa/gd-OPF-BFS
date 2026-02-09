@@ -7,11 +7,12 @@ from collections import deque
 
 class radialBranch:
     """ This class represents a branch in a radial electrical distribution network.
+    
     Attributes:
     - from_bus: Starting bus of the branch.
     - to_bus: Ending bus of the branch.
-    - R_ohm: Resistance of the branch [Ohm].
-    - X_ohm: Reactance of the branch [Ohm].
+    - R: Resistance of the branch [Ohm].
+    - X: Reactance of the branch [Ohm].
 
     """
     def __init__(self, from_bus, to_bus, R, X):
@@ -57,7 +58,7 @@ class radialNetwork:
         self.children = []           
         self.forward = []          
         self.backward = []  
-        self.levels = []      
+        self.levels = []   
 
         if feeder_file is not None:
             self._load_from_file(feeder_file)
@@ -191,3 +192,176 @@ class radialNetwork:
         P_inj = self.P_load - self.P_dg
         Q_inj = self.Q_load - self.Q_dg
         return P_inj, Q_inj
+    
+    def define_search_space(self, candidate_buses=None, P_min=0.0, P_max=1.0, n_dg=1,
+                        decision="pos_P", position_mode="free",
+                        q_mode="zero", pf=0.95, Q_min=0.0, Q_max=0.0,
+                        verbose=True):
+        """
+Defines the search space for distributed generation (DG) placement and sizing.
+
+Parameters:
+- candidate_buses: List of bus indices to consider for DG placement (required for certain modes).
+- P_min, P_max: Minimum and maximum active power for each DG [MW].
+- n_dg: Number of DG units to place.
+- decision: "P" for fixed position, "pos_P" for variable position and power.
+- position_mode: "free" for any bus (except slack), "fixed" for specific candidate buses (only for decision="pos_P").
+- q_mode: "zero" for Q=0, "pf" for power factor, "limits" for Q within [Q_min, Q_max].
+- pf: Power factor to use if q_mode="pf" (between 0.01 and 1.0).
+- Q_min, Q_max: Minimum and maximum reactive power for each DG [MVar] (only for q_mode="limits").
+- verbose: If True, prints the defined search space configuration.
+
+    Decision modes:
+        decision = "P"       -> optimize only power (fixed buses)
+        decision = "pos_P"   -> optimize position and power
+            position_mode = "fixed" -> choose within candidate_buses
+            position_mode = "free"  -> can use any bus (except slack)
+    
+    Reactive modes:
+        q_mode = "zero"   -> Q = 0
+        q_mode = "pf"     -> Q calculated by power factor
+        q_mode = "limits" -> Q variable with limits
+        """
+   
+    # Basic validations
+        if self.P_dg is None or self.Q_dg is None:
+            raise ValueError("Load the network before defining the search space.")
+        
+        if n_dg < 1:
+            raise ValueError("n_dg must be >= 1")
+        
+        if P_min > P_max:
+            raise ValueError("P_min cannot be greater than P_max")
+        
+        # Define candidate buses according to mode
+        if decision == "P":
+            # P mode: fixed buses
+            if not candidate_buses or len(candidate_buses) != n_dg:
+                raise ValueError("For decision='P', provide exactly n_dg candidate buses.")
+            candidates = list(candidate_buses)
+            
+        else:  # decision == "pos_P"
+            if position_mode == "free":
+                # All buses except slack
+                candidates = [i for i in range(self.n_bus) if i != self.slack_bus]
+            else:  # position_mode == "fixed"
+                if not candidate_buses:
+                    raise ValueError("For position_mode='fixed', provide candidate_buses.")
+                candidates = list(candidate_buses)
+        
+        # Check if buses exist
+        for b in candidates:
+            if b < 0 or b >= self.n_bus:
+                raise ValueError(f"Bus {b} does not exist in the network")
+        
+        # Store configuration
+        self.search_space_dg = {
+            "decision": decision,
+            "position_mode": position_mode,
+            "candidates": candidates,
+            "n_dg": n_dg,
+            "P_min": P_min,
+            "P_max": P_max,
+            "q_mode": q_mode,
+            "pf": pf,
+            "Q_min": Q_min,
+            "Q_max": Q_max,
+        }
+        
+        # Verbose
+        if verbose:
+            print("\n=== Search Space for DG ===")
+            print(f"Decision mode: {decision}")
+            if decision == "P":
+                print(f"Fixed buses: {candidates}")
+            else:
+                print(f"Position: {position_mode} | {len(candidates)} candidates")
+            print(f"Number of DGs: {n_dg}")
+            print(f"Active power: [{P_min}, {P_max}] MW")
+            
+            if q_mode == "zero":
+                print("Reactive: Q = 0")
+            elif q_mode == "pf":
+                print(f"Reactive: via power factor = {pf}")
+            else:  # q_mode == "limits"
+                print(f"Reactive: [{Q_min}, {Q_max}] MVAr")
+    
+        return self
+
+
+    def search_space_bounds(self, optimize_Q=False):
+        """Returns bounds (lb, ub) of the decision vector."""
+        if not hasattr(self, 'search_space_dg'):
+            raise ValueError("Call define_search_space() first.")
+        
+        cfg = self.search_space_dg
+        n_dg = cfg["n_dg"]
+        lb, ub = [], []
+        
+        # If optimizing position, add bounds for indices
+        if cfg["decision"] == "pos_P":
+            n_candidates = len(cfg["candidates"])
+            lb += [0] * n_dg
+            ub += [n_candidates - 1] * n_dg
+        
+        # Bounds for active power
+        lb += [cfg["P_min"]] * n_dg
+        ub += [cfg["P_max"]] * n_dg
+        
+        # Bounds for reactive power (if optimizing Q)
+        if optimize_Q and cfg["q_mode"] == "limits":
+            lb += [cfg["Q_min"]] * n_dg
+            ub += [cfg["Q_max"]] * n_dg
+        
+        return np.array(lb), np.array(ub)
+
+
+    def apply_dg(self, x, optimize_Q=False, clear=True):
+        """Apply solution x to the network (updates P_dg and Q_dg).
+        
+        Structure of x:
+            decision="P":      x = [P1, ..., Pn] (+ Q if optimize_Q)
+            decision="pos_P":  x = [pos1, ..., posn, P1, ..., Pn] (+ Q if optimize_Q)
+        """
+        if not hasattr(self, 'search_space_dg'):
+            raise ValueError("Call define_search_space() first.")
+        
+        cfg = self.search_space_dg
+        n_dg = cfg["n_dg"]
+        x = np.asarray(x).ravel()
+        
+        # Extract buses
+        if cfg["decision"] == "P":
+            # Fixed buses
+            buses = cfg["candidates"]
+            idx_P = 0
+        else:
+            # Variable buses
+            candidates = cfg["candidates"]
+            indices = np.clip(np.round(x[:n_dg]).astype(int), 0, len(candidates) - 1)
+            buses = [candidates[i] for i in indices]
+            idx_P = n_dg
+        
+        # Extract active powers
+        P = np.clip(x[idx_P:idx_P + n_dg], cfg["P_min"], cfg["P_max"])
+        
+        # Calculate reactive powers
+        if cfg["q_mode"] == "limits" and optimize_Q:
+            idx_Q = idx_P + n_dg
+            Q = np.clip(x[idx_Q:idx_Q + n_dg], cfg["Q_min"], cfg["Q_max"])
+        elif cfg["q_mode"] == "pf":
+            pf = np.clip(cfg["pf"], 0.01, 1.0)
+            Q = P * np.tan(np.arccos(pf))
+        else:  # q_mode == "zero"
+            Q = np.zeros(n_dg)
+        
+        # Clear and apply
+        if clear:
+            self.P_dg[:] = 0.0
+            self.Q_dg[:] = 0.0
+        
+        for i, bus in enumerate(buses):
+            self.P_dg[bus] += P[i]
+            self.Q_dg[bus] += Q[i]
+        
+        return buses, P, Q

@@ -21,7 +21,6 @@ def main():
     print("\n=== INFORMAÇÕES DO ALIMENTADOR ===")
     print(f"Carga total ativa: {total_load_p:.3f} MW")
     print(f"Carga total reativa: {total_load_q:.3f} Mvar")
-    print(f"Tensão base: {feeder.v_kv} kV")
 
 if __name__ == "__main__":
     main()
