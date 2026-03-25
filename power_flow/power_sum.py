@@ -107,23 +107,24 @@ class PowerFlowBFS:
             print(f"AVISO: MSP não convergiu em {self.max_iter} iterações")
 
         if verbose:
+            print(f"\nPerdas Totais:")
+            print(f"  Ativas: {dPt:.6f} MW")
+            print(f"  Reativas: {dQt:.6f} MVAr")
+
             V_pu = np.divide(
             self.V_mag, radialNetwork.V_base,
             out=np.full_like(self.V_mag, np.nan),
             where=radialNetwork.V_base > 0
         )
-            print(f"\nPerdas Totais:")
-            print(f"  Ativas: {dPt:.6f} MW")
-            print(f"  Reativas: {dQt:.6f} MVAr")
 
-        idx = np.arange(radialNetwork.n_bus) != radialNetwork.slack_bus
-        V_pu_valid = V_pu[idx]
-        V_pu_valid = V_pu_valid[np.isfinite(V_pu_valid) & (V_pu_valid > 0)]
+            idx = np.arange(radialNetwork.n_bus) != radialNetwork.slack_bus
+            V_pu_valid = V_pu[idx]
+            V_pu_valid = V_pu_valid[np.isfinite(V_pu_valid) & (V_pu_valid > 0)]
 
-        if V_pu_valid.size:
-            print(f"\nEstatísticas de Tensão (p.u.):")
-            print(f"  Vmin = {V_pu_valid.min():.4f} pu")
-            print(f"  Vmax = {V_pu_valid.max():.4f} pu")
+            if V_pu_valid.size:
+                print(f"\nEstatísticas de Tensão (p.u.):")
+                print(f"  Vmin = {V_pu_valid.min():.4f} pu")
+                print(f"  Vmax = {V_pu_valid.max():.4f} pu")
 
 
         return dPt

@@ -44,12 +44,12 @@ class radialNetwork:
     """
     def __init__(self, feeder_file=None, v_kv=10.0):
 
-        self.n_bus = 0        # Number of buses
-        self.slack_bus = 0      # Slack bus index 
+        self.n_bus = 0            # Number of buses
+        self.slack_bus = 0        # Slack bus index 
         self.P_load = None        # Active power load at each bus [MW]
         self.Q_load = None        # Reactive power load at each bus [Mvar]
         self.v_kv = float(v_kv)
-        self.V_base = None      # Base voltage [kV]
+        self.V_base = None        # Base voltage [kV]
         self.P_dg = None          # Active power from distributed generation [MW]
         self.Q_dg = None          # Reactive power from distributed generation [MVar]
         
@@ -138,12 +138,12 @@ class radialNetwork:
     def ordenate(self):
         '''This method orders the buses in the radial network for the sweep algorithm.'''
         self.forward = []
-        fila = deque(self.children[self.slack_bus])
+        queue = deque(self.children[self.slack_bus])
 
-        while fila:
-            i = fila.popleft()
+        while queue:
+            i = queue.popleft()
             self.forward.append(i)
-            fila.extend(self.children[i])
+            queue.extend(self.children[i])
         
         self.backward = self.forward[::-1]
 
@@ -157,13 +157,13 @@ class radialNetwork:
     def calc_levels(self):
         '''This method calculates the levels of each bus in the radial network.'''
         self.levels = np.zeros(self.n_bus, dtype=int)
-        fila = deque([self.slack_bus])
+        queue = deque([self.slack_bus])
 
-        while fila:
-            i = fila.popleft()
+        while queue:
+            i = queue.popleft()
             for child in self.children[i]:
                 self.levels[child] = self.levels[i] + 1
-                fila.append(child)
+                queue.append(child)
         
         return self.levels
 
@@ -175,14 +175,14 @@ class radialNetwork:
                 raise ValueError(f"Barra {i} sem conexão")
                 
         visited = set()
-        fila = deque([self.slack_bus])
+        queue = deque([self.slack_bus])
 
-        while fila:
-            i = fila.popleft()
+        while queue:
+            i = queue.popleft()
             if i in visited:
                 raise ValueError(f"Erro: Barra {i} visitada mais de uma vez. A rede não é radial.")
             visited.add(i)
-            fila.extend(self.children[i])
+            queue.extend(self.children[i])
 
         if len(visited) != self.n_bus:
             raise ValueError(f"Rede desconectada: {len(visited)} de {self.n_bus} barras")
@@ -193,37 +193,30 @@ class radialNetwork:
         Q_inj = self.Q_load - self.Q_dg
         return P_inj, Q_inj
     
+    def get_available_buses(self):
+        """Retorna lista de barras disponíveis (exceto a barra 0)"""
+        return sorted([bus for bus in self.n_bus if bus != 0])
+    
+ # ========== DG SEARCH SPACE METHODS ==========   
+
     def define_search_space(self, candidate_buses=None, P_min=0.0, P_max=1.0, n_dg=1,
                         decision="pos_P", position_mode="free",
                         q_mode="zero", pf=0.95, Q_min=0.0, Q_max=0.0,
                         verbose=True):
+        """Define the search space for DG allocation.
+        
+        Decision modes:
+            decision = "P"       -> optimize only power (fixed buses)
+            decision = "pos_P"   -> optimize position and power
+                position_mode = "fixed" -> choose within candidate_buses
+                position_mode = "free"  -> can use any bus (except slack)
+        
+        Reactive modes:
+            q_mode = "zero"   -> Q = 0
+            q_mode = "pf"     -> Q calculated by power factor
+            q_mode = "limits" -> Q variable with limits
         """
-Defines the search space for distributed generation (DG) placement and sizing.
-
-Parameters:
-- candidate_buses: List of bus indices to consider for DG placement (required for certain modes).
-- P_min, P_max: Minimum and maximum active power for each DG [MW].
-- n_dg: Number of DG units to place.
-- decision: "P" for fixed position, "pos_P" for variable position and power.
-- position_mode: "free" for any bus (except slack), "fixed" for specific candidate buses (only for decision="pos_P").
-- q_mode: "zero" for Q=0, "pf" for power factor, "limits" for Q within [Q_min, Q_max].
-- pf: Power factor to use if q_mode="pf" (between 0.01 and 1.0).
-- Q_min, Q_max: Minimum and maximum reactive power for each DG [MVar] (only for q_mode="limits").
-- verbose: If True, prints the defined search space configuration.
-
-    Decision modes:
-        decision = "P"       -> optimize only power (fixed buses)
-        decision = "pos_P"   -> optimize position and power
-            position_mode = "fixed" -> choose within candidate_buses
-            position_mode = "free"  -> can use any bus (except slack)
-    
-    Reactive modes:
-        q_mode = "zero"   -> Q = 0
-        q_mode = "pf"     -> Q calculated by power factor
-        q_mode = "limits" -> Q variable with limits
-        """
-   
-    # Basic validations
+        # Basic validations
         if self.P_dg is None or self.Q_dg is None:
             raise ValueError("Load the network before defining the search space.")
         
@@ -285,70 +278,94 @@ Parameters:
                 print(f"Reactive: via power factor = {pf}")
             else:  # q_mode == "limits"
                 print(f"Reactive: [{Q_min}, {Q_max}] MVAr")
-    
+        
         return self
 
 
-    def search_space_bounds(self, optimize_Q=False):
-        """Returns bounds (lb, ub) of the decision vector."""
-        if not hasattr(self, 'search_space_dg'):
-            raise ValueError("Call define_search_space() first.")
+    def get_optimization_parameters(self, optimize_Q=False):
+        """Returns parameters for LMO/PSO/JAYA optimizers.
         
-        cfg = self.search_space_dg
-        n_dg = cfg["n_dg"]
-        lb, ub = [], []
-        
-        # If optimizing position, add bounds for indices
-        if cfg["decision"] == "pos_P":
-            n_candidates = len(cfg["candidates"])
-            lb += [0] * n_dg
-            ub += [n_candidates - 1] * n_dg
-        
-        # Bounds for active power
-        lb += [cfg["P_min"]] * n_dg
-        ub += [cfg["P_max"]] * n_dg
-        
-        # Bounds for reactive power (if optimizing Q)
-        if optimize_Q and cfg["q_mode"] == "limits":
-            lb += [cfg["Q_min"]] * n_dg
-            ub += [cfg["Q_max"]] * n_dg
-        
-        return np.array(lb), np.array(ub)
-
-
-    def apply_dg(self, x, optimize_Q=False, clear=True):
-        """Apply solution x to the network (updates P_dg and Q_dg).
-        
-        Structure of x:
-            decision="P":      x = [P1, ..., Pn] (+ Q if optimize_Q)
-            decision="pos_P":  x = [pos1, ..., posn, P1, ..., Pn] (+ Q if optimize_Q)
+        Returns:
+              dict with:
+                - D_continuous: number of continuous variables
+                - D_discrete: number of discrete variables
+                - lb_cont: lower bound for continuous variables
+                - ub_cont: upper bound for continuous variables
+                - ub_disc: upper bound for discrete variables
         """
         if not hasattr(self, 'search_space_dg'):
             raise ValueError("Call define_search_space() first.")
         
         cfg = self.search_space_dg
         n_dg = cfg["n_dg"]
-        x = np.asarray(x).ravel()
+        
+        params = {
+            "lb_cont": cfg["P_min"],
+            "ub_cont": cfg["P_max"],
+            "ub_disc": len(cfg["candidates"])
+        }
+        
+        # Continuous variables: always power (P)
+        if optimize_Q and cfg["q_mode"] == "limits":
+            params["D_continuous"] = 2 * n_dg  # P + Q
+        else:
+            params["D_continuous"] = n_dg  # Only P
+        
+        # Discrete variables: positions (if optimizing position)
+        if cfg["decision"] == "pos_P":
+            params["D_discrete"] = n_dg
+        else:
+            params["D_discrete"] = 0
+        
+        return params
+
+
+    def apply_dg_from_optimizer(self, solution_dict, optimize_Q=False, clear=True):
+        """Apply solution from optimizer (LMO/PSO/JAYA) to the network.
+        
+        Parameters:
+            solution_dict: dict with 'continuous' and 'discrete' arrays
+            optimize_Q: if True, expects Q values in continuous part
+            clear: if True, clears P_dg and Q_dg before applying
+        
+        Returns:
+            buses: list of buses where DG was allocated
+            P: array of active powers
+            Q: array of reactive powers
+        """
+        if not hasattr(self, 'search_space_dg'):
+            raise ValueError("Call define_search_space() first.")
+        
+        cfg = self.search_space_dg
+        n_dg = cfg["n_dg"]
+        
+        # Extract continuous variables
+        continuous = np.asarray(solution_dict['continuous'], dtype=float).ravel()
+        discrete = np.asarray(solution_dict['discrete'], dtype=int).ravel()
         
         # Extract buses
         if cfg["decision"] == "P":
             # Fixed buses
             buses = cfg["candidates"]
-            idx_P = 0
         else:
-            # Variable buses
             candidates = cfg["candidates"]
-            indices = np.clip(np.round(x[:n_dg]).astype(int), 0, len(candidates) - 1)
+            indices = np.clip(discrete - 1, 0, len(candidates) - 1)
             buses = [candidates[i] for i in indices]
-            idx_P = n_dg
         
         # Extract active powers
-        P = np.clip(x[idx_P:idx_P + n_dg], cfg["P_min"], cfg["P_max"])
+        if optimize_Q and cfg["q_mode"] == "limits":
+            P = continuous[:n_dg]
+            Q_extracted = continuous[n_dg:2*n_dg]
+        else:
+            P = continuous[:n_dg]
+            Q_extracted = None
+        
+        # Clip to bounds
+        P = np.clip(P, cfg["P_min"], cfg["P_max"])
         
         # Calculate reactive powers
-        if cfg["q_mode"] == "limits" and optimize_Q:
-            idx_Q = idx_P + n_dg
-            Q = np.clip(x[idx_Q:idx_Q + n_dg], cfg["Q_min"], cfg["Q_max"])
+        if cfg["q_mode"] == "limits" and optimize_Q and Q_extracted is not None:
+            Q = np.clip(Q_extracted, cfg["Q_min"], cfg["Q_max"])
         elif cfg["q_mode"] == "pf":
             pf = np.clip(cfg["pf"], 0.01, 1.0)
             Q = P * np.tan(np.arccos(pf))
