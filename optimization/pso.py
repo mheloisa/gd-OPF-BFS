@@ -69,10 +69,10 @@ class PSO_Optimizer(MetaheuristicBase):
         self.x_max = x_max
         self.k = k
         self.num_particles = num_particles
+        self.max_iter = max_iter
         self.w = w
         self.c1 = c1
         self.c2 = c2
-        self.max_iter = max_iter
         self.swarm = [Particle(m, n, x_min, x_max, k, obj_func) for _ in range(num_particles)]
         self.gbest_value = float('inf')
         self.gbest_cont = None

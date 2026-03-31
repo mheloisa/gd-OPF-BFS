@@ -1,4 +1,5 @@
 from pathlib import Path
+import time
 import numpy as np
 
 from models.radial_network import radialNetwork
@@ -25,7 +26,7 @@ def main():
     total_load_q = float(np.sum(feeder.Q_load))
     losses_base = pf_solver.solve_power_flow(feeder, verbose=False)
 
-    print("\n=== INFORMAÇÕES DO ALIMENTADOR ===")
+    print("\n=== INFORMATIONS OF THE NETWORK ===")
     print(f"Total active load: {total_load_p:.3f} MW")
     print(f"Total reactive load: {total_load_q:.3f} Mvar")
     print(f"Active power losses (base case): {losses_base:.3f} MW")
@@ -46,7 +47,7 @@ def main():
     )
 
     # Select optimizer
-    optimizer_name = "JAYA"  # Options: "PSO", "JAYA", "LMO"
+    optimizer_name = "LMO"  # Options: "PSO", "JAYA", "LMO"
 
     # Get optimization parameters
     opt_params = feeder.get_optimization_parameters(optimize_Q=False)
@@ -112,7 +113,10 @@ def main():
         raise ValueError(f"Unknown optimizer: {optimizer_name}")
     
     # Run optimization
+    start_time = time.time()
     best_solution, best_fitness, history = optimizer.optimize(verbose=True)
+    end_time = time.time()
+    execution_time = end_time - start_time
 
     print("\n" + "="*60)
     print("Results Analysis")
@@ -128,6 +132,7 @@ def main():
     reduction_pct = 100 * reduction_abs / losses_base
 
     print(f"\n--- {optimizer_name} Optimization Results ---")
+    print(f"Execution time: {execution_time:.2f} seconds ({execution_time/60:.2f} minutes)")
     print(f"Total DG power: {total_gen:.3f} MW ({100*total_gen/total_load_p:.1f}% of load)")
     print(f"Penetration limit: {penetration_limit:.3f} MW")
     print(f"\nLosses without DG: {losses_base:.3f} MW")
@@ -156,5 +161,8 @@ def main():
     print("Optimization Complete")
     print("="*60)   
     
+    # Plot convergence
+    optimizer.plot_convergence(history)
+
 if __name__ == "__main__":
     main()

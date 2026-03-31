@@ -27,12 +27,12 @@ class LMO_Optimizer(MetaheuristicBase):
     case specific energy optimization. Sci Rep 15, 18155 (2025)
     """
 
-    def __init__(self, objective_function, D_continuous, D_discrete, lb_cont,
-                 ub_cont, ub_disc, population_size, max_iterations, beta=1.0):
+    def __init__(self, objective_function, D_continuous, D_discrete, lb_cont, 
+                ub_cont, ub_disc, population_size, max_iterations, beta=1.0):
         
-        super().__init__(objective_function, D_continuous, D_discrete, lb_cont, ub_cont, ub_disc, population_size, max_iterations, beta)
+        super().__init__(objective_function, D_continuous, D_discrete, lb_cont, ub_cont, ub_disc, population_size, max_iterations)
         
-        self.beta = self.beta
+        self.beta = beta
         self.D_total = self.D_continuous + self.D_discrete
 
         self.lb_full = np.array([lb_cont] * D_continuous + [1] * D_discrete)
@@ -104,7 +104,7 @@ class LMO_Optimizer(MetaheuristicBase):
                     
                     if f_final < self.f_best:
                         x_best_internal = x_final_internal.copy()
-                        f_best = f_final
+                        self.f_best = f_final
             
             self.convergence_history.append(self.f_best/1e6)
 
@@ -114,14 +114,4 @@ class LMO_Optimizer(MetaheuristicBase):
         self.best_solution_decoded = self.decode_solution(x_best_internal)
         return self.best_solution_decoded, self.f_best, self.convergence_history
 
-    def plot_convergence(history):
-        plt.figure(figsize=(12, 7))
-        plt.semilogy(history, linewidth=2)
-        plt.title('Gráfico de Convergência do LMO', fontsize=16)
-        plt.xlabel('Iteração', fontsize=16)
-        plt.ylabel('Perdas em MW', fontsize=16)
-        plt.xticks(fontsize=16)
-        plt.yticks(fontsize=16)
-        plt.grid(True, which='both', linestyle='--', linewidth=0.5)
-        plt.show()
 

@@ -112,11 +112,11 @@ class radialNetwork:
             self.branches = branchs_temp
             self.tree_construction()
 
-            print(f"Rede carregada: {self.n_bus} barras, {len(self.branches)} ramos")
-            print(f"Tensão base: {v_kv} kV")
+            print(f"Network loaded: {self.n_bus} buses, {len(self.branches)} branches")
+            print(f"Base voltage: {v_kv} kV")
 
         except Exception as e:
-            raise ValueError(f"Erro ao carregar arquivo: {e}")
+            raise ValueError(f"Error loading file: {e}")
         
 
     def tree_construction(self):
@@ -149,8 +149,8 @@ class radialNetwork:
 
         # Verificar consistência
         if len(self.forward) != self.n_bus - 1:
-            print(f"AVISO: Rede pode não estar totalmente conectada. "
-                  f"Forward: {len(self.forward)}, Barras: {self.n_bus-1}")
+            print(f"WARNING: Network may not be fully connected. "
+                  f"Forward: {len(self.forward)}, Buses: {self.n_bus-1}")
 
         return self.forward, self.backward
 
@@ -180,12 +180,12 @@ class radialNetwork:
         while queue:
             i = queue.popleft()
             if i in visited:
-                raise ValueError(f"Erro: Barra {i} visitada mais de uma vez. A rede não é radial.")
+                raise ValueError(f"Error: Bus {i} visited more than once. The network is not radial.")
             visited.add(i)
             queue.extend(self.children[i])
 
         if len(visited) != self.n_bus:
-            raise ValueError(f"Rede desconectada: {len(visited)} de {self.n_bus} barras")
+            raise ValueError(f"Disconnected network: {len(visited)} of {self.n_bus} buses")
                 
     def net_power_injections(self):
         """This method calculates the net power injections at each bus."""
@@ -194,7 +194,7 @@ class radialNetwork:
         return P_inj, Q_inj
     
     def get_available_buses(self):
-        """Retorna lista de barras disponíveis (exceto a barra 0)"""
+        """Returns list of available buses (except the slack bus)"""
         return sorted([bus for bus in self.n_bus if bus != 0])
     
  # ========== DG SEARCH SPACE METHODS ==========   

@@ -145,7 +145,6 @@ class JAYA_Optimizer(MetaheuristicBase):
         convergence_history : list
             History of the best fitness at each iteration
         """
-        start_time = time.time()
         
         # Initialize the population
         population = self.initialize_population()
@@ -155,18 +154,6 @@ class JAYA_Optimizer(MetaheuristicBase):
         best_idx, _ = self.get_best_worst(fitness)
         global_best_internal = population[best_idx].copy()
         self.best_fitness = fitness[best_idx]
-        
-        if verbose:
-            print("="*80)
-            print("                    JAYA ALGORITHM - OPTIMIZATION")
-            print("="*80)
-            print(f"Continuous Variables: {self.D_continuous}")
-            print(f"Discrete Variables: {self.D_discrete}")
-            print(f"Total Variables: {self.D_total}")
-            print(f"Population Size: {self.population_size}")
-            print(f"NNumber of Iterations: {self.max_iterations}")
-            print(f"Best initial fitness: {self.best_fitness:.10f}")
-            print("="*80 + "\n")
         
         # Main loop
         for iteration in range(self.max_iterations):
@@ -191,23 +178,8 @@ class JAYA_Optimizer(MetaheuristicBase):
             if verbose and ((iteration + 1) % 100 == 0 or iteration == 0):
                 print(f"Iteração {iteration + 1}/{self.max_iterations}: Melhor Fitness = {self.best_fitness:.10f}")
         
-        end_time = time.time()
-        execution_time = end_time - start_time
-        
         # Decodifica melhor solução
         self.best_solution = self.decode_solution(global_best_internal)
         
         return self.best_solution, self.best_fitness, self.convergence_history
-    
-    def plot_convergence(self):
-        """Plota o gráfico de convergência."""
-        plt.figure(figsize=(12, 7))
-        plt.semilogy(self.convergence_history, linewidth=2, color='blue')
-        plt.title('Gráfico de Convergência do Algoritmo Jaya', fontsize=16)
-        plt.xlabel('Iteração', fontsize=16)
-        plt.ylabel('Fitness', fontsize=16)
-        plt.xticks(fontsize=14)
-        plt.yticks(fontsize=14)
-        plt.grid(True, which='both', linestyle='--', linewidth=0.5)
-        plt.tight_layout()
-        plt.show()
+   
