@@ -169,7 +169,7 @@ python main.py
 
 ---
 
-## MAvailable Metaheuristics
+## Available Metaheuristics
 
 ### LMO (Logarithmic Mean Optimization)
 - **Parameters:** `beta` (default: 1.0)
@@ -219,7 +219,7 @@ Developed as part of the Master's project in Electrical Engineering (PPgEE - UFC
 
 ---
 
-## ⚠️ Notas Importantes
+## ⚠️ Important Notes
 
 1. **Convergence:** Does not always guarantee convergence to the global optimum. It is recommended to run multiple times with different seeds.
 2. **Execution Time:** Varies with the network size and optimizer parameters.
