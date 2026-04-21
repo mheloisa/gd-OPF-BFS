@@ -3,6 +3,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import time
 from pathlib import Path
+import traceback
 
 class MultipleRunAnalysis:
     """Run optimizer multiple times and compute statistical metrics."""
@@ -57,51 +58,74 @@ class MultipleRunAnalysis:
             print(f"Running {self.optimizer_class.__name__} {n_runs} times")
             print(f"{'='*60}\n")
 
+        successful_runs = 0
+        failed_runs = 0
+
         for run in range(n_runs):
-            optimizer= self.optimizer_class(
-                objective_function = self.objective_function,
-                D_continuous = self.opt_params["D_continuous"],
-                D_discrete = self.opt_params["D_discrete"],
-                lb_cont = self.opt_params["lb_cont"],
-                ub_cont = self.opt_params["ub_cont"],
-                ub_disc = self.opt_params["ub_disc"],
-                **self.optimizer_kwargs
-            )
+            try:
+                if verbose:
+                    print(f"Run {run + 1}/{n_runs}: Initializing optimizer...", end=" ", flush=True)
+                
+                optimizer= self.optimizer_class(
+                    objective_function = self.objective_function,
+                    D_continuous = self.opt_params["D_continuous"],
+                    D_discrete = self.opt_params["D_discrete"],
+                    lb_cont = self.opt_params["lb_cont"],
+                    ub_cont = self.opt_params["ub_cont"],
+                    ub_disc = self.opt_params["ub_disc"],
+                    **self.optimizer_kwargs
+                )
+                if verbose:
+                    print("Running optimization...", end=" ", flush=True)
 
-            start_time = time.time()
-            best_solution, best_fitness, history = optimizer.optimize(verbose=False)
-            execution_time = time.time() - start_time
+                start_time = time.time()
+                best_solution, best_fitness, history = optimizer.optimize(verbose=False)
+                execution_time = time.time() - start_time
 
-            # Apply solution and get metrics
-            buses, P, Q = self.network.apply_dg_from_optimizer(best_solution)
-            losses = self.pf_solver.solve_power_flow(self.network, verbose=False)
-            
-            V_pu = np.divide(
-                self.pf_solver.V_mag, self.network.V_base,
-                out=np.full_like(self.pf_solver.V_mag, np.nan),
-                where=self.network.V_base > 0
-            )
+                # Apply solution and get metrics
+                buses, P, Q = self.network.apply_dg_from_optimizer(best_solution)
+                losses = self.pf_solver.solve_power_flow(self.network, verbose=False)
+                
+                V_pu = np.divide(
+                    self.pf_solver.V_mag, self.network.V_base,
+                    out=np.full_like(self.pf_solver.V_mag, np.nan),
+                    where=self.network.V_base > 0
+                )
 
-            # Voltage metrics
-            idx = np.arange(self.network.n_bus) != self.network.slack_bus
-            V_pu_valid = V_pu[idx]
-            V_pu_valid = V_pu_valid[np.isfinite(V_pu_valid) & (V_pu_valid > 0)]
+                # Voltage metrics
+                idx = np.arange(self.network.n_bus) != self.network.slack_bus
+                V_pu_valid = V_pu[idx]
+                V_pu_valid = V_pu_valid[np.isfinite(V_pu_valid) & (V_pu_valid > 0)]
 
-            # Store results
-            self.results['best_fitness'].append(best_fitness)
-            self.results['best_solution'].append(best_solution)
-            self.results['execution_time'].append(execution_time)
-            self.results['convergence_history'].append(history)
-            self.results['final_losses'].append(losses)
-            self.results['total_dg_power'].append(float(np.sum(P)))
-            self.results['voltage_min'].append(V_pu_valid.min() if V_pu_valid.size > 0 else np.nan)
-            self.results['voltage_max'].append(V_pu_valid.max() if V_pu_valid.size > 0 else np.nan)
+                # Store results
+                self.results['best_fitness'].append(best_fitness)
+                self.results['best_solution'].append(best_solution)
+                self.results['execution_time'].append(execution_time)
+                self.results['convergence_history'].append(history)
+                self.results['final_losses'].append(losses)
+                self.results['total_dg_power'].append(float(np.sum(P)))
+                self.results['voltage_min'].append(V_pu_valid.min() if V_pu_valid.size > 0 else np.nan)
+                self.results['voltage_max'].append(V_pu_valid.max() if V_pu_valid.size > 0 else np.nan)
 
-            if verbose and (run + 1) % 10 == 0:
-                    print(f"Run {run + 1}/{n_runs} completed | "
-                        f"Best fitness: {best_fitness:.6f} | "
-                        f"Time: {execution_time:.2f}s")
-        
+                successful_runs +=1
+
+                if verbose and (run + 1) % 10 == 0:
+                        print(f"Run {run + 1}/{n_runs} completed | "
+                            f"Best fitness: {best_fitness:.6f} | "
+                            f"Time: {execution_time:.2f}s")
+            except Exception as e:
+                failed_runs += 1
+                print(f"\nERROR in Run {run + 1}: {str(e)}")
+                print(f"Traceback:")
+                traceback.print_exc()
+                print()
+                continue
+       
+        print(f"\n{'='*60}")
+        print(f"Successful runs: {successful_runs}/{n_runs}")
+        print(f"Failed runs: {failed_runs}/{n_runs}")
+        print(f"{'='*60}\n")
+
         # Compute statistics
         stats = self._compute_statistics()
 
@@ -117,7 +141,10 @@ class MultipleRunAnalysis:
     def _compute_statistics(self):
          
          """Compute statistical metrics"""
-        
+         
+         if len(self.results['final_losses']) == 0:
+            return {}
+         
          stats = {
             'losses': {
                 'mean': np.mean(self.results['final_losses']),

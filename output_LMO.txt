@@ -1,0 +1,98 @@
+Number of DGs: 10
+Active power: [0.0, 0.8208] MW
+Reactive: via power factor = 0.95
+Population: 100
+Iterations: 1000
+Continuous vars: 10
+Discrete vars: 10
+
+============================================================
+Running LMO_Optimizer 100 times
+============================================================
+
+Run 10/100 completed | Best fitness: 0.147062 | Time: 100.42s
+Run 20/100 completed | Best fitness: 0.147521 | Time: 98.79s
+Run 30/100 completed | Best fitness: 0.147856 | Time: 97.54s
+Run 40/100 completed | Best fitness: 0.152667 | Time: 71.04s
+Run 50/100 completed | Best fitness: 0.150017 | Time: 76.35s
+Run 60/100 completed | Best fitness: 0.153125 | Time: 95.18s
+Run 70/100 completed | Best fitness: 0.154502 | Time: 73.77s
+Run 80/100 completed | Best fitness: 0.150458 | Time: 67.70s
+Run 90/100 completed | Best fitness: 0.153691 | Time: 69.84s
+Run 100/100 completed | Best fitness: 0.153429 | Time: 78.32s
+
+======================================================================
+STATISTICAL ANALYSIS RESULTS
+======================================================================
+
+Number of runs: 100
+
+--- Losses (MW) ---
+Mean:   0.151005
+Median: 0.152078
+Std:    0.002609
+Min:    0.145263
+Max:    0.154643
+Q1:     0.148783
+Q3:     0.153038
+
+--- Execution Time (seconds) ---
+Mean:   83.88
+Median: 80.96
+Std:    11.98
+
+--- Voltage Profile (p.u.) ---
+V_min: 0.9798 ± 0.0011
+V_max: 1.0000 ± 0.0001
+
+======================================================================
+
+
+============================================================
+Results Analysis
+============================================================
+Boxplot saved to: results_LMO_boxplot.png
+Convergence comparison saved to: results_LMO_convergence_multi.png
+Results exported to: results_LMO_statistical.csv
+Total runs: 100
+
+Data preview:
+   run    losses   fitness  execution_time  total_dg_power  voltage_min  voltage_max
+0    1  0.148493  0.148493      102.116746        8.203879     0.976942          1.0
+1    2  0.153617  0.153617       74.325109        8.205514     0.979171          1.0
+2    3  0.145945  0.145945       86.011204        8.206915     0.980544          1.0
+3    4  0.153168  0.153168       86.680529        8.204734     0.979160          1.0
+4    5  0.152466  0.152466       79.451395        8.152913     0.979753          1.0
+
+Stats summary:
+              run      losses     fitness  execution_time  total_dg_power  voltage_min  voltage_max
+count  100.000000  100.000000  100.000000      100.000000      100.000000   100.000000   100.000000
+mean    50.500000    0.151005    0.151005       83.878037        8.189619     0.979760     1.000015
+std     29.011492    0.002622    0.002622       12.042784        0.022256     0.001130     0.000147
+min      1.000000    0.145263    0.145263       64.284428        8.097520     0.976713     1.000000
+25%     25.750000    0.148783    0.148783       75.085432        8.184436     0.979171     1.000000
+50%     50.500000    0.152078    0.152078       80.956830        8.198034     0.979749     1.000000
+75%     75.250000    0.153038    0.153038       91.829110        8.204559     0.980544     1.000000
+max    100.000000    0.154643    0.154643      130.875511        8.208000     0.981538     1.001469
+
+--- LMO Optimization Results ---
+Total DG power: 8.208 MW (30.0% of load)
+Penetration limit: 8.208 MW
+
+Losses without DG: 0.525 MW
+Losses with DG: 0.145 MW
+Reduction: 0.379 MW (72.31%)
+
+--- DG Allocation ---
+BUS  |  P_DG (MW)
+--------------------
+  23  |     0.821
+  29  |     0.821
+  32  |     0.821
+  47  |     0.821
+  63  |     0.821
+  64  |     0.821
+  71  |     0.821
+ 128  |     0.821
+ 129  |     0.821
+ 136  |     0.821

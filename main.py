@@ -48,7 +48,7 @@ def main():
     )
 
     # Select optimizer
-    optimizer_name = "LMO"  # Options: "PSO", "JAYA", "LMO"
+    optimizer_name = "JAYA"  # Options: "PSO", "JAYA", "LMO"
 
     # Get optimization parameters
     opt_params = feeder.get_optimization_parameters(optimize_Q=False)

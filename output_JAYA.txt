@@ -1,0 +1,118 @@
+Network loaded: 418 buses, 417 branches
+Base voltage: 10.0 kV
+n_bus = 418
+n_branches = 417
+children[0] = [415, 416, 417]
+
+=== INFORMATIONS OF THE NETWORK ===
+Total active load: 27.360 MW
+Total reactive load: 13.237 Mvar
+Active power losses (base case): 0.525 MW
+
+=== Search Space for DG ===
+Decision mode: pos_P
+Position: free | 417 candidates
+Number of DGs: 10
+Active power: [0.0, 0.8208] MW
+Reactive: via power factor = 0.95
+Population: 100
+Iterations: 1000
+Continuous vars: 10
+Discrete vars: 10
+
+============================================================
+Running JAYA_Optimizer 100 times
+============================================================
+
+Run 1/100: Initializing optimizer... Running optimization... Run 2/100: Initializing optimizer... Running optimization... Run 3/100: Initializing optimizer... Running optimization... Run 4/100: Initializing optimizer... Running optimization... Run 5/100: Initializing optimizer... Running optimization... Run 6/100: Initializing optimizer... Running optimization... Run 7/100: Initializing optimizer... Running optimization... Run 8/100: Initializing optimizer... Running optimization... Run 9/100: Initializing optimizer... Running optimization... Run 10/100: Initializing optimizer... Running optimization... Run 10/100 completed | Best fitness: 0.157231 | Time: 101.82s
+Run 11/100: Initializing optimizer... Running optimization... Run 12/100: Initializing optimizer... Running optimization... Run 13/100: Initializing optimizer... Running optimization... Run 14/100: Initializing optimizer... Running optimization... Run 15/100: Initializing optimizer... Running optimization... Run 16/100: Initializing optimizer... Running optimization... Run 17/100: Initializing optimizer... Running optimization... Run 18/100: Initializing optimizer... Running optimization... Run 19/100: Initializing optimizer... Running optimization... Run 20/100: Initializing optimizer... Running optimization... Run 20/100 completed | Best fitness: 0.161172 | Time: 137.46s
+Run 21/100: Initializing optimizer... Running optimization... Run 22/100: Initializing optimizer... Running optimization... Run 23/100: Initializing optimizer... Running optimization... Run 24/100: Initializing optimizer... Running optimization... Run 25/100: Initializing optimizer... Running optimization... Run 26/100: Initializing optimizer... Running optimization... Run 27/100: Initializing optimizer... Running optimization... Run 28/100: Initializing optimizer... Running optimization... Run 29/100: Initializing optimizer... Running optimization... Run 30/100: Initializing optimizer... Running optimization... Run 30/100 completed | Best fitness: 0.156427 | Time: 153.06s
+Run 31/100: Initializing optimizer... Running optimization... Run 32/100: Initializing optimizer... Running optimization... Run 33/100: Initializing optimizer... Running optimization... Run 34/100: Initializing optimizer... Running optimization... Run 35/100: Initializing optimizer... Running optimization... Run 36/100: Initializing optimizer... Running optimization... Run 37/100: Initializing optimizer... Running optimization... Run 38/100: Initializing optimizer... Running optimization... Run 39/100: Initializing optimizer... Running optimization... Run 40/100: Initializing optimizer... Running optimization... Run 40/100 completed | Best fitness: 0.151382 | Time: 176.58s
+Run 41/100: Initializing optimizer... Running optimization... Run 42/100: Initializing optimizer... Running optimization... Run 43/100: Initializing optimizer... Running optimization... Run 44/100: Initializing optimizer... Running optimization... Run 45/100: Initializing optimizer... Running optimization... Run 46/100: Initializing optimizer... Running optimization... Run 47/100: Initializing optimizer... Running optimization... Run 48/100: Initializing optimizer... Running optimization... Run 49/100: Initializing optimizer... Running optimization... Run 50/100: Initializing optimizer... Running optimization... Run 50/100 completed | Best fitness: 0.151545 | Time: 164.31s
+Run 51/100: Initializing optimizer... Running optimization... Run 52/100: Initializing optimizer... Running optimization... Run 53/100: Initializing optimizer... Running optimization... Run 54/100: Initializing optimizer... Running optimization... Run 55/100: Initializing optimizer... Running optimization... Run 56/100: Initializing optimizer... Running optimization... Run 57/100: Initializing optimizer... Running optimization... Run 58/100: Initializing optimizer... Running optimization... Run 59/100: Initializing optimizer... Running optimization... Run 60/100: Initializing optimizer... Running optimization... Run 60/100 completed | Best fitness: 0.151945 | Time: 143.97s
+Run 61/100: Initializing optimizer... Running optimization... Run 62/100: Initializing optimizer... Running optimization... Run 63/100: Initializing optimizer... Running optimization... Run 64/100: Initializing optimizer... Running optimization... Run 65/100: Initializing optimizer... Running optimization... Run 66/100: Initializing optimizer... Running optimization... Run 67/100: Initializing optimizer... Running optimization... Run 68/100: Initializing optimizer... Running optimization... Run 69/100: Initializing optimizer... Running optimization... Run 70/100: Initializing optimizer... Running optimization... Run 70/100 completed | Best fitness: 0.151756 | Time: 154.35s
+Run 71/100: Initializing optimizer... Running optimization... Run 72/100: Initializing optimizer... Running optimization... Run 73/100: Initializing optimizer... Running optimization... Run 74/100: Initializing optimizer... Running optimization... Run 75/100: Initializing optimizer... Running optimization... Run 76/100: Initializing optimizer... Running optimization... Run 77/100: Initializing optimizer... Running optimization... Run 78/100: Initializing optimizer... Running optimization... Run 79/100: Initializing optimizer... Running optimization... Run 80/100: Initializing optimizer... Running optimization... Run 80/100 completed | Best fitness: 0.151974 | Time: 188.45s
+Run 81/100: Initializing optimizer... Running optimization... Run 82/100: Initializing optimizer... Running optimization... Run 83/100: Initializing optimizer... Running optimization... Run 84/100: Initializing optimizer... Running optimization... Run 85/100: Initializing optimizer... Running optimization... Run 86/100: Initializing optimizer... Running optimization... Run 87/100: Initializing optimizer... Running optimization... Run 88/100: Initializing optimizer... Running optimization... Run 89/100: Initializing optimizer... Running optimization... Run 90/100: Initializing optimizer... Running optimization... Run 90/100 completed | Best fitness: 0.152531 | Time: 139.71s
+Run 91/100: Initializing optimizer... Running optimization... Run 92/100: Initializing optimizer... Running optimization... Run 93/100: Initializing optimizer... Running optimization... Run Run 95/100: Initializing optimizer... Running optimization... Run 96/100: Initializing optimizer... Running optimization... Run 97/100: Initializing optimizer... Running optimization... Run 98/100: Initializing optimizer... Running optimization... Run 99/100: Initializing optimizer... Running optimization... Run 100/100: Initializing optimizer... Running optimization... Run 100/100 completed | Best fitness: 0.155412 | Time: 145.09s
+
+============================================================
+Successful runs: 100/100
+Failed runs: 0/100
+============================================================
+
+
+======================================================================
+STATISTICAL ANALYSIS RESULTS
+======================================================================
+
+Number of runs: 100
+
+--- Losses (MW) ---
+Mean:   0.152346
+Median: 0.152043
+Std:    0.002829
+Min:    0.147449
+Max:    0.166436
+Q1:     0.150760
+Q3:     0.153416
+
+--- Execution Time (seconds) ---
+Mean:   159.49
+Median: 161.61
+Std:    16.24
+
+--- Voltage Profile (p.u.) ---
+V_min: 0.9798 ± 0.0016
+V_max: 1.0000 ± 0.0000
+
+======================================================================
+
+
+============================================================
+Results Analysis
+============================================================
+Boxplot saved to: results_JAYA_boxplot.png
+Convergence comparison saved to: results_JAYA_convergence_multi.png
+Results exported to: results_JAYA_statistical.csv
+Total runs: 100
+
+Data preview:
+   run    losses   fitness  execution_time  total_dg_power  voltage_min  voltage_max
+0    1  0.148396  0.148396      187.191802        8.162377     0.980544          1.0
+1    2  0.151921  0.151921      108.702544        8.168399     0.981417          1.0
+2    3  0.156615  0.156615      159.485080        7.998573     0.980536          1.0
+3    4  0.148171  0.148171      179.729182        8.033912     0.981211          1.0
+4    5  0.153917  0.153917      153.930706        8.004190     0.981581          1.0
+
+Stats summary:
+              run      losses     fitness  execution_time  total_dg_power  voltage_min  voltage_max
+count  100.000000  100.000000  100.000000      100.000000      100.000000   100.000000        100.0
+mean    50.500000    0.152346    0.152346      159.488340        8.063304     0.979841          1.0
+std     29.011492    0.002843    0.002843       16.323899        0.125387     0.001607          0.0
+min      1.000000    0.147449    0.147449      101.815467        7.369715     0.975473          1.0
+25%     25.750000    0.150760    0.150760      150.674628        8.015760     0.979421          1.0
+50%     50.500000    0.152043    0.152043      161.613564        8.096838     0.980522          1.0
+75%     75.250000    0.153416    0.153416      170.467237        8.149309     0.980810          1.0
+max    100.000000    0.166436    0.166436      190.193994        8.208000     0.981582          1.0
+
+--- JAYA Optimization Results ---
+Total DG power: 8.170 MW (29.9% of load)
+Penetration limit: 8.208 MW
+
+Losses without DG: 0.525 MW
+Losses with DG: 0.147 MW
+Reduction: 0.377 MW (71.89%)
+
+--- DG Allocation ---
+BUS  |  P_DG (MW)
+--------------------
+  21  |     0.821
+  25  |     0.817
+  34  |     0.821
+  46  |     0.821
+  61  |     0.818
+  64  |     0.821
+  74  |     0.821
+ 138  |     0.795
+ 147  |     0.821
+ 154  |     0.814
