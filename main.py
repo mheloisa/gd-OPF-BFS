@@ -8,6 +8,7 @@ from objectives.obj_functions import LossMinimizationObjective
 from optimization.lmo import LMO_Optimizer
 from optimization.pso import PSO_Optimizer
 from optimization.jaya import JAYA_Optimizer
+from utils.statistical_analysis import MultipleRunAnalysis
 
 
 def main():
@@ -61,6 +62,8 @@ def main():
         V_max=1.05
     )
 
+    # CONFIGURATION
+    N_RUNS = 100
     N_POP = 100
     MAX_ITER = 1000
 
@@ -70,59 +73,67 @@ def main():
     print(f"Discrete vars: {opt_params['D_discrete']}")
 
     if optimizer_name == "LMO":
-        optimizer = LMO_Optimizer(
-            objective_function=objective,
-            D_continuous=opt_params["D_continuous"],
-            D_discrete=opt_params["D_discrete"],
-            lb_cont=opt_params["lb_cont"],
-            ub_cont=opt_params["ub_cont"],
-            ub_disc=opt_params["ub_disc"],
-            population_size=N_POP,
-            max_iterations=MAX_ITER,
-            beta=1.0
-        )
+        optimizer_class = LMO_Optimizer
+        optimizer_kwargs = {
+            'population_size': N_POP,
+            'max_iterations': MAX_ITER,
+            'beta': 1.0
+        }
     
     elif optimizer_name == "PSO":
-        optimizer = PSO_Optimizer(
-            obj_func=objective,
-            m=opt_params["D_continuous"],
-            n=opt_params["D_discrete"],
-            x_min=opt_params["lb_cont"],
-            x_max=opt_params["ub_cont"],
-            k=opt_params["ub_disc"],
-            num_particles=N_POP,
-            max_iter=MAX_ITER,
-            w=0.7,
-            c1=1.5,
-            c2=1.5
-        )
+        optimizer_class = PSO_Optimizer
+        optimizer_kwargs = {
+            'population_size': N_POP,
+            'max_iterations': MAX_ITER,
+            'w': 0.7,
+            'c1': 1.5,
+            'c2': 1.5
+        }
     
     elif optimizer_name == "JAYA":
-        optimizer = JAYA_Optimizer(
-            objective_function=objective,
-            D_continuous=opt_params["D_continuous"],
-            D_discrete=opt_params["D_discrete"],
-            lb_cont=opt_params["lb_cont"],
-            ub_cont=opt_params["ub_cont"],
-            ub_disc=opt_params["ub_disc"],
-            population_size=N_POP,
-            max_iterations=MAX_ITER
-        )
+        optimizer_class = JAYA_Optimizer
+        optimizer_kwargs = {
+            'population_size': N_POP,
+            'max_iterations': MAX_ITER
+        }
 
     else:
         raise ValueError(f"Unknown optimizer: {optimizer_name}")
     
-    # Run optimization
-    start_time = time.time()
-    best_solution, best_fitness, history = optimizer.optimize(verbose=True)
-    end_time = time.time()
-    execution_time = end_time - start_time
+    # Run analysis
+    analysis = MultipleRunAnalysis(
+        network=feeder,
+        power_flow_solver=pf_solver,
+        objective_function=objective,
+        opt_params=opt_params,
+        optimizer_class=optimizer_class,
+        optimizer_kwargs=optimizer_kwargs
+    )
+    # Run multiple times and get stats
+    stats = analysis.run_multiple_times(n_runs=N_RUNS, verbose=True)
 
     print("\n" + "="*60)
     print("Results Analysis")
     print("="*60)
 
+    # Boxplot
+    analysis.plot_boxplot(save_path=f'results_{optimizer_name}_boxplot.png')
+
+    # Convergence comparison
+    analysis.plot_convergence_comparison(
+        n_samples=10, 
+        save_path=f'results_{optimizer_name}_convergence_multi.png'
+    )
+
+    # Export results
+    df = analysis.export_to_csv(f'results_{optimizer_name}_statistical.csv')
+    print(f"\nData preview:")
+    print(df.head())
+    print(f"\nStats summary:")
+    print(df.describe())
+
     # Apply best solution
+    best_solution = analysis.best_overall_solution
     buses, P, Q = feeder.apply_dg_from_optimizer(best_solution)
     losses_opt = pf_solver.solve_power_flow(feeder, verbose=False)
 
@@ -132,7 +143,6 @@ def main():
     reduction_pct = 100 * reduction_abs / losses_base
 
     print(f"\n--- {optimizer_name} Optimization Results ---")
-    print(f"Execution time: {execution_time:.2f} seconds ({execution_time/60:.2f} minutes)")
     print(f"Total DG power: {total_gen:.3f} MW ({100*total_gen/total_load_p:.1f}% of load)")
     print(f"Penetration limit: {penetration_limit:.3f} MW")
     print(f"\nLosses without DG: {losses_base:.3f} MW")
@@ -144,25 +154,7 @@ def main():
     print("-" * 20)
     order = np.argsort(buses)
     for j in order:
-        print(f"{int(buses[j]):>4}  |  {float(P[j]):>8.3f}")
-
-    # Voltage profile
-    V_pu = pf_solver.V_mag / feeder.V_base
-    idx = np.arange(feeder.n_bus) != feeder.slack_bus
-    V_valid = V_pu[idx]
-    V_valid = V_valid[np.isfinite(V_valid) & (V_valid > 0)]
-    
-    if V_valid.size:
-        print(f"\n--- Voltage Profile (p.u.) ---")
-        print(f"V_min = {V_valid.min():.4f} pu")
-        print(f"V_max = {V_valid.max():.4f} pu")
-
-    print("\n" + "="*60)
-    print("Optimization Complete")
-    print("="*60)   
-    
-    # Plot convergence
-    optimizer.plot_convergence(history)
+        print(f"{int(buses[j]):>4}  |  {float(P[j]):>8.3f}") 
 
 if __name__ == "__main__":
     main()

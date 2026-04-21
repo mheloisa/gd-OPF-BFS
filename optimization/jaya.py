@@ -128,16 +128,12 @@ class JAYA_Optimizer(MetaheuristicBase):
         return new_population
     
     def optimize(self, verbose=True):
-        """
-        Runs Jaya optimization.
-        
+        """ Runs Jaya optimization.
+
         Parameters:
-        -----------
         verbose : bool
-            If True, displays progress
-            
+            If True, displays progress    
         Returns:
-        --------
         best_solution : dict
             Best solution found {'continuous': array, 'discrete': array}
         best_fitness : float
