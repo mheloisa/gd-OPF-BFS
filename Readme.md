@@ -49,7 +49,7 @@ In the code, the decision vector $\mathbf{x}$ is composed of:
 
 The active power losses are obtained from the `PowerFlowBFS` solver, which calculates, for each branch, the following term:
 
-$ \Delta P_j = R_j \frac{P_j^2 + Q_j^2}{V_j^2} $
+$\Delta P_j = R_j \frac{P_j^2 + Q_j^2}{V_j^2}$
 
 where:
 
@@ -60,7 +60,7 @@ where:
 
 The total active power loss of the network is then:
 
-$ P_{\mathrm{loss}} = \sum_{j=1}^{N_b-1} \Delta P_j $
+$P_{\mathrm{loss}} = \sum_{j=1}^{N_b-1} \Delta P_j$
 
 where $N_b$ is the total number of buses in the network. This quantity, expressed in MW, is the main performance criterion minimized by the framework. Its implementation follows directly from the calculation performed in the `solve_power_flow()` routine of the `power_sum.py` file.
 
@@ -68,9 +68,9 @@ where $N_b$ is the total number of buses in the network. This quantity, expresse
 
 The network is evaluated based on the nodal net power injections:
 
-$ P_i^{\mathrm{inj}} = P_i^{\mathrm{load}} - P_i^{\mathrm{dg}}$
+$P_i^{\mathrm{inj}} = P_i^{\mathrm{load}} - P_i^{\mathrm{dg}}$
 
-$ Q_i^{\mathrm{inj}} = Q_i^{\mathrm{load}} - Q_i^{\mathrm{dg}} $
+$Q_i^{\mathrm{inj}} = Q_i^{\mathrm{load}} - Q_i^{\mathrm{dg}}$
 
 That is, DG reduces the net demand observed by the feeder. This modeling is implemented in the `net_power_injections()` method of the `radialNetwork` class.
 
@@ -84,20 +84,20 @@ The current formulation explicitly considers the following constraints.
 
 For each bus of the network, except the slack bus, the following limits must be respected:
 
-$ V_{\min} \leq V_i \leq V_{\max} $
+$V_{\min} \leq V_i \leq V_{\max}$
 
 In `main.py`, the adopted configuration is:
 
-$ V_{\min} = 0.95 \; \text{p.u.}, \qquad V_{\max} = 1.05 \; \text{p.u.} $
+$V_{\min} = 0.95 \; \text{p.u.}, \qquad V_{\max} = 1.05 \; \text{p.u.}$
 
 If any bus violates this interval, a quadratic penalty is applied to the objective function:
 
-$ \Pi_V = \sum_i
+$\Pi_V = \sum_i
 \begin{cases}
 10^6 (V_{\min} - V_i)^2, & V_i < V_{\min} \\
 10^6 (V_i - V_{\max})^2, & V_i > V_{\max} \\
 0, & \text{otherwise}
-\end{cases} $
+\end{cases}$
 
 This logic is implemented in `LossMinimizationObjective` class.
 
@@ -105,15 +105,15 @@ This logic is implemented in `LossMinimizationObjective` class.
 
 The sum of the allocated active powers must respect the specified penetration limit:
 
-$ \sum_{k=1}^{n_{dg}} P_{dg,k} \leq P_{\mathrm{pen}} $
+$\sum_{k=1}^{n_{dg}} P_{dg,k} \leq P_{\mathrm{pen}}$
 
 In the main script, this limit is defined as 30% of the total active load of the network:
 
-$ P_{\mathrm{pen}} = 0.30 \cdot P_{\mathrm{load,tot}} $
+$P_{\mathrm{pen}} = 0.30 \cdot P_{\mathrm{load,tot}}$
 
 If the sum of the DG powers exceeds this limit, the code applies a penalty of the following type:
 
-$ \Pi_{\mathrm{pen}} = 10^9\left(\sum_{k=1}^{n_{dg}} P_{dg,k} - P_{\mathrm{pen}}\right)^2 $
+$\Pi_{\mathrm{pen}} = 10^9\left(\sum_{k=1}^{n_{dg}} P_{dg,k} - P_{\mathrm{pen}}\right)^2$
 
 according to the `LossMinimizationObjective` class.
 
@@ -127,7 +127,7 @@ In the case of PSO, there is also an explicit repair routine (`repair_unique`) t
 
 Each DG unit must respect the lower and upper bounds defined in the search space:
 
-$ P_{\min} \leq P_{dg,k} \leq P_{\max} $
+$P_{\min} \leq P_{dg,k} \leq P_{\max}$
 
 When the position is also a decision variable, each discrete index must belong to the set of candidate buses defined by the user. The `radialNetwork` class allows two main modes:
 
@@ -196,19 +196,19 @@ The `power_flow/power_sum.py` module implements the BFS method, which is suitabl
 
 In the backward sweep, branch powers are accumulated from the leaves toward the root:
 
-$ P_j = P_j^{\mathrm{inj}} + \sum_{m \in \Omega_j^{\mathrm{child}}} \left(P_m + \Delta P_m\right) $
+$P_j = P_j^{\mathrm{inj}} + \sum_{m \in \Omega_j^{\mathrm{child}}} \left(P_m + \Delta P_m\right)$
 
-$ Q_j = Q_j^{\mathrm{inj}} + \sum_{m \in \Omega_j^{\mathrm{child}}} \left(Q_m + \Delta Q_m\right) $
+$Q_j = Q_j^{\mathrm{inj}} + \sum_{m \in \Omega_j^{\mathrm{child}}} \left(Q_m + \Delta Q_m\right)$
 
 ### 5.2 Forward Sweep
 
 In the forward sweep, voltage magnitudes are updated from the root toward the leaves, together with the losses of each branch. The implemented algorithm uses the following expressions:
 
-$ B = \frac{V_k^2}{2} - R_j P_j - X_j Q_j $
+$B = \frac{V_k^2}{2} - R_j P_j - X_j Q_j$
 
-$ C = (R_j^2 + X_j^2)(P_j^2 + Q_j^2) $
+$C = (R_j^2 + X_j^2)(P_j^2 + Q_j^2)$
 
-$ V_j = \sqrt{B + \sqrt{B^2 - C}} $
+$V_j = \sqrt{B + \sqrt{B^2 - C}}$
 
 Convergence is monitored through the variation of total active and reactive losses between consecutive iterations.
 
@@ -443,9 +443,7 @@ feeder.define_search_space(
 ```
 In this case, the reactive power is calculated as:
 
-$
-Q_{dg,k} = P_{dg,k}\tan\big(\arccos(pf)\big)
-$
+$Q_{dg,k} = P_{dg,k}\tan\big(\arccos(pf)\big)$
 
 according to the `apply_dg_from_optimizer()` routine.
 
