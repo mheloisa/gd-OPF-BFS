@@ -32,11 +32,8 @@ A modular and extensible framework for **optimal planning of Distributed Generat
 
 For this implementation, the adopted objective function is the **minimization of total active power losses** in the network, with additional penalty terms applied whenever a candidate solution violates operational constraints. According to the `LossMinimizationObjective` class, the minimized value is given by:
 
-<<<<<<< HEAD
+
 $\min F(\mathbf{x}) = P_{\mathrm{loss}}(\mathbf{x}) + \Pi(\mathbf{x}),$
-=======
-$\min F(\mathbf{x}) = P_{\mathrm{loss}} (\mathbf{x}) + \Pi(\mathbf{x}),$
->>>>>>> a45d22d (changes readme v2)
 
 where:
 
@@ -96,12 +93,7 @@ $V_{\min} = 0.95 \; \text{p.u.}, \qquad V_{\max} = 1.05 \; \text{p.u.}$
 
 If any bus violates this interval, a quadratic penalty is applied to the objective function:
 
-$\Pi_V = \sum_i
-\begin{cases}
-10^6 (V_{\min} - V_i)^2, & V_i < V_{\min} \\
-10^6 (V_i - V_{\max})^2, & V_i > V_{\max} \\
-0, & \text{otherwise}
-\end{cases}$
+$\Pi_V = \sum_i \begin{cases} 10^6 (V_{\min} - V_i)^2, & V_i < V_{\min} \\ 10^6 (V_i - V_{\max})^2, & V_i > V_{\max} \\0, & \text{otherwise} \end{cases}$
 
 This logic is implemented in `LossMinimizationObjective` class.
 
@@ -109,11 +101,7 @@ This logic is implemented in `LossMinimizationObjective` class.
 
 The sum of the allocated active powers must respect the specified penetration limit:
 
-<<<<<<< HEAD
 $\sum_{k=1}^{n_{dg}} P_{dg,k} \leq P_{\mathrm{pen}}$
-=======
-$ sum_{k=1}^{n_{dg}} P_{dg,k} \leq P_{\mathrm{pen}}$
->>>>>>> a45d22d (changes readme v2)
 
 In the main script, this limit is defined as 30% of the total active load of the network:
 
