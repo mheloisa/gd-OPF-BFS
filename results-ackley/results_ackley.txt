@@ -1,0 +1,343 @@
+Population: 100
+Iterations: 1000
+Continuous vars: 5
+Discrete vars: 5
+
+============================================================
+Running LMO_Optimizer 30 times
+============================================================
+
+Run 1/30: Initializing optimizer... Running optimization... 
+Run 2/30: Initializing optimizer... Running optimization... 
+Run 3/30: Initializing optimizer... Running optimization... 
+Run 4/30: Initializing optimizer... Running optimization... 
+Run 5/30: Initializing optimizer... Running optimization... 
+Run 6/30: Initializing optimizer... Running optimization... 
+Run 7/30: Initializing optimizer... Running optimization... 
+Run 8/30: Initializing optimizer... Running optimization... 
+Run 9/30: Initializing optimizer... Running optimization... 
+Run 10/30: Initializing optimizer... Running optimization... 
+Run 10/30 completed | Best fitness: 2.641035 | Time: 8.67s
+Run 11/30: Initializing optimizer... Running optimization... 
+Run 12/30: Initializing optimizer... Running optimization... 
+Run 13/30: Initializing optimizer... Running optimization... 
+Run 14/30: Initializing optimizer... Running optimization... 
+Run 15/30: Initializing optimizer... Running optimization... 
+Run 16/30: Initializing optimizer... Running optimization... 
+Run 17/30: Initializing optimizer... Running optimization... 
+Run 18/30: Initializing optimizer... Running optimization... 
+Run 19/30: Initializing optimizer... Running optimization... 
+Run 20/30: Initializing optimizer... Running optimization... 
+Run 20/30 completed | Best fitness: 3.262995 | Time: 4.66s
+Run 21/30: Initializing optimizer... Running optimization... 
+Run 22/30: Initializing optimizer... Running optimization... 
+Run 23/30: Initializing optimizer... Running optimization... 
+Run 24/30: Initializing optimizer... Running optimization... 
+Run 25/30: Initializing optimizer... Running optimization... 
+Run 26/30: Initializing optimizer... Running optimization... 
+Run 27/30: Initializing optimizer... Running optimization... 
+Run 28/30: Initializing optimizer... Running optimization... 
+Run 29/30: Initializing optimizer... Running optimization... 
+Run 30/30: Initializing optimizer... Running optimization... 
+Run 30/30 completed | Best fitness: 3.077130 | Time: 4.67s
+
+============================================================
+Successful runs: 30/30
+Failed runs: 0/30
+============================================================
+
+
+======================================================================
+STATISTICAL ANALYSIS RESULTS
+======================================================================
+
+Number of runs: 30
+
+--- Losses (MW) ---
+Mean:   2.958684
+Median: 2.874047
+Std:    0.188153
+Min:    2.641035
+Max:    3.603306
+Q1:     2.864983
+Q3:     3.071725
+
+--- Execution Time (seconds) ---
+Mean:   5.88
+Median: 4.68
+Std:    2.03
+
+--- Voltage Profile (p.u.) ---
+V_min: 1.0000 ± 0.0000
+V_max: 1.0000 ± 0.0000
+
+======================================================================
+
+
+=======================================================
+      STATISTICAL FINAL REPORT LMO
+      FUNCTION ackley
+=======================================================
+
+Best value over all runs: 2.6410349646
+Mean objective value:     2.9586844102
+Median objective value:   2.8740467483
+Std objective value:      0.1881533009
+
+Best Continuous Variables (m = 5):
+[ 0.00382978 -0.00293507  0.01476403 -0.00254187 -0.01943424]
+
+Best Discrete Variables (n = 5):
+[1 1 1 1 1]
+Convergence comparison saved to: results_ackley_LMO_convergence_multi.png
+Results exported to: results_ackley_LMO_statistical.csv
+Total runs: 30
+
+Data preview:
+   run    losses   fitness  execution_time  total_dg_power  voltage_min  voltage_max
+0    1  3.069083  3.069083        7.406772       -0.034193          1.0          1.0
+1    2  2.642825  2.642825        9.935585       -0.029283          1.0          1.0
+2    3  2.863765  2.863765       12.761836        0.997690          1.0          1.0
+3    4  3.071776  3.071776        8.427255        1.918218          1.0          1.0
+4    5  2.871774  2.871774        7.781734       -0.958559          1.0          1.0
+
+Stats summary:
+             run     losses    fitness  execution_time  total_dg_power  voltage_min  voltage_max
+count  30.000000  30.000000  30.000000       30.000000       30.000000         30.0         30.0
+mean   15.500000   2.958684   2.958684        5.876416        0.127458          1.0          1.0
+std     8.803408   0.191370   0.191370        2.061793        1.271843          0.0          0.0
+min     1.000000   2.641035   2.641035        4.599578       -1.954547          1.0          1.0
+25%     8.250000   2.864983   2.864983        4.646129       -0.944430          1.0          1.0
+50%    15.500000   2.874047   2.874047        4.676657        0.011244          1.0          1.0
+75%    22.750000   3.071725   3.071725        6.981115        0.927048          1.0          1.0
+max    30.000000   3.603306   3.603306       12.761836        2.888403          1.0          1.0
+PS G:\Meu Drive\Mestrado\gd-opf-bfs> & C:\Users\mhps4\AppData\Local\Python\pythoncore-3.14-64\python.exe "g:/Meu Drive/Mestrado/gd-opf-bfs/main_teste.py"
+Population: 100
+Iterations: 1000
+Continuous vars: 5
+Discrete vars: 5
+
+============================================================
+Running PSO_Optimizer 30 times
+============================================================
+
+Run 1/30: Initializing optimizer... Running optimization... 
+Run 2/30: Initializing optimizer... Running optimization... 
+Run 3/30: Initializing optimizer... Running optimization... 
+Run 4/30: Initializing optimizer... Running optimization... 
+Run 5/30: Initializing optimizer... Running optimization... 
+Run 6/30: Initializing optimizer... Running optimization... 
+Run 7/30: Initializing optimizer... Running optimization... 
+Run 8/30: Initializing optimizer... Running optimization... 
+Run 9/30: Initializing optimizer... Running optimization... 
+Run 10/30: Initializing optimizer... Running optimization... 
+Run 10/30 completed | Best fitness: 2.637531 | Time: 2.79s
+Run 11/30: Initializing optimizer... Running optimization... 
+Run 12/30: Initializing optimizer... Running optimization... 
+Run 13/30: Initializing optimizer... Running optimization... 
+Run 14/30: Initializing optimizer... Running optimization... 
+Run 15/30: Initializing optimizer... Running optimization... 
+Run 16/30: Initializing optimizer... Running optimization... 
+Run 17/30: Initializing optimizer... Running optimization... 
+Run 18/30: Initializing optimizer... Running optimization... 
+Run 19/30: Initializing optimizer... Running optimization... 
+Run 20/30: Initializing optimizer... Running optimization... 
+Run 20/30 completed | Best fitness: 2.637531 | Time: 2.80s
+Run 21/30: Initializing optimizer... Running optimization... 
+Run 22/30: Initializing optimizer... Running optimization... 
+Run 23/30: Initializing optimizer... Running optimization... 
+Run 24/30: Initializing optimizer... Running optimization... 
+Run 25/30: Initializing optimizer... Running optimization... 
+Run 26/30: Initializing optimizer... Running optimization... 
+Run 27/30: Initializing optimizer... Running optimization... 
+Run 28/30: Initializing optimizer... Running optimization... 
+Run 29/30: Initializing optimizer... Running optimization... 
+Run 30/30: Initializing optimizer... Running optimization... 
+Run 30/30 completed | Best fitness: 2.637531 | Time: 2.84s
+
+============================================================
+Successful runs: 30/30
+Failed runs: 0/30
+============================================================
+
+
+======================================================================
+STATISTICAL ANALYSIS RESULTS
+======================================================================
+
+Number of runs: 30
+
+--- Losses (MW) ---
+Mean:   5.398165
+Median: 2.637531
+Std:    6.203589
+Min:    2.637531
+Max:    20.757780
+Q1:     2.637531
+Q3:     2.637531
+
+--- Execution Time (seconds) ---
+Mean:   2.81
+Median: 2.80
+Std:    0.04
+
+--- Voltage Profile (p.u.) ---
+V_min: 1.0000 ± 0.0000
+V_max: 1.0000 ± 0.0000
+
+======================================================================
+
+
+=======================================================
+      STATISTICAL FINAL REPORT PSO
+      FUNCTION ackley
+=======================================================
+
+Best value over all runs: 2.6375310921
+Mean objective value:     5.2809870586
+Median objective value:   2.6375310921
+Std objective value:      5.9239736303
+
+Best Continuous Variables (m = 5):
+[ 1.86179215e-09 -4.86543248e-09 -1.22024104e-08  7.70593138e-09
+ -1.88981414e-09]
+
+Best Discrete Variables (n = 5):
+[1 1 1 1 1]
+Convergence comparison saved to: results_ackley_PSO_convergence_multi.png
+Results exported to: results_ackley_PSO_statistical.csv
+Total runs: 30
+
+Data preview:
+   run     losses    fitness  execution_time  total_dg_power  voltage_min  voltage_max
+0    1   2.637531   2.637531        2.993011   -9.389934e-09          1.0          1.0
+1    2  17.372706  17.372706        2.861729    3.100048e+01          1.0          1.0
+2    3   2.637531   2.637531        2.773742    1.252534e-08          1.0          1.0
+3    4   2.637531   2.637531        2.803958    1.238903e-08          1.0          1.0
+4    5   2.637531   2.637531        2.803689    3.103605e-08          1.0          1.0
+
+Stats summary:
+             run     losses    fitness  execution_time  total_dg_power  voltage_min  voltage_max
+count  30.000000  30.000000  30.000000       30.000000    3.000000e+01         30.0         30.0
+mean   15.500000   5.398165   5.280987        2.806764   -9.025752e-01          1.0          1.0
+std     8.803408   6.309641   6.025245        0.042099    1.337001e+01          0.0          0.0
+min     1.000000   2.637531   2.637531        2.750981   -3.204634e+01          1.0          1.0
+25%     8.250000   2.637531   2.637531        2.783286   -1.361076e-08          1.0          1.0
+50%    15.500000   2.637531   2.637531        2.802086    1.578289e-09          1.0          1.0
+75%    22.750000   2.637531   2.637531        2.817644    1.718631e-08          1.0          1.0
+max    30.000000  20.757780  19.752071        2.993011    3.598876e+01          1.0          1.0
+PS G:\Meu Drive\Mestrado\gd-opf-bfs> & C:\Users\mhps4\AppData\Local\Python\pythoncore-3.14-64\python.exe "g:/Meu Drive/Mestrado/gd-opf-bfs/main_teste.py"
+Population: 100
+Iterations: 1000
+Continuous vars: 5
+Discrete vars: 5
+
+============================================================
+Running JAYA_Optimizer 30 times
+============================================================
+
+Run 1/30: Initializing optimizer... Running optimization... 
+Run 2/30: Initializing optimizer... Running optimization... 
+Run 3/30: Initializing optimizer... Running optimization... 
+Run 4/30: Initializing optimizer... Running optimization... 
+Run 5/30: Initializing optimizer... Running optimization... 
+Run 6/30: Initializing optimizer... Running optimization... 
+Run 7/30: Initializing optimizer... Running optimization... 
+Run 8/30: Initializing optimizer... Running optimization... 
+Run 9/30: Initializing optimizer... Running optimization... 
+Run 10/30: Initializing optimizer... Running optimization... 
+Run 10/30 completed | Best fitness: 2.637531 | Time: 2.21s
+Run 11/30: Initializing optimizer... Running optimization... 
+Run 12/30: Initializing optimizer... Running optimization... 
+Run 13/30: Initializing optimizer... Running optimization... 
+Run 14/30: Initializing optimizer... Running optimization... 
+Run 15/30: Initializing optimizer... Running optimization... 
+Run 16/30: Initializing optimizer... Running optimization... 
+Run 17/30: Initializing optimizer... Running optimization... 
+Run 18/30: Initializing optimizer... Running optimization... 
+Run 19/30: Initializing optimizer... Running optimization... 
+Run 20/30: Initializing optimizer... Running optimization... 
+Run 20/30 completed | Best fitness: 2.637531 | Time: 2.09s
+Run 21/30: Initializing optimizer... Running optimization... 
+Run 22/30: Initializing optimizer... Running optimization... 
+Run 23/30: Initializing optimizer... Running optimization... 
+Run 24/30: Initializing optimizer... Running optimization... 
+Run 25/30: Initializing optimizer... Running optimization... 
+Run 26/30: Initializing optimizer... Running optimization... 
+Run 27/30: Initializing optimizer... Running optimization... 
+Run 28/30: Initializing optimizer... Running optimization... 
+Run 29/30: Initializing optimizer... Running optimization... 
+Run 30/30: Initializing optimizer... Running optimization... 
+Run 30/30 completed | Best fitness: 2.637531 | Time: 2.04s
+
+============================================================
+Successful runs: 30/30
+Failed runs: 0/30
+============================================================
+
+
+======================================================================
+STATISTICAL ANALYSIS RESULTS
+======================================================================
+
+Number of runs: 30
+
+--- Losses (MW) ---
+Mean:   2.637531
+Median: 2.637531
+Std:    0.000000
+Min:    2.637531
+Max:    2.637531
+Q1:     2.637531
+Q3:     2.637531
+
+--- Execution Time (seconds) ---
+Mean:   2.09
+Median: 2.09
+Std:    0.05
+
+--- Voltage Profile (p.u.) ---
+V_min: 1.0000 ± 0.0000
+V_max: 1.0000 ± 0.0000
+
+======================================================================
+
+
+=======================================================
+      STATISTICAL FINAL REPORT JAYA
+      FUNCTION ackley
+=======================================================
+
+Best value over all runs: 2.6375310921
+Mean objective value:     2.6375310921
+Median objective value:   2.6375310921
+Std objective value:      0.0000000000
+
+Best Continuous Variables (m = 5):
+[-5.60829912e-09  3.93228370e-09  3.85987427e-09  5.85070132e-09
+ -4.11075355e-09]
+
+Best Discrete Variables (n = 5):
+[1 1 1 1 1]
+Convergence comparison saved to: results_ackley_JAYA_convergence_multi.png
+Results exported to: results_ackley_JAYA_statistical.csv
+Total runs: 30
+
+Data preview:
+   run    losses   fitness  execution_time  total_dg_power  voltage_min  voltage_max
+0    1  2.637531  2.637531        2.082787    3.923807e-09          1.0          1.0
+1    2  2.637531  2.637531        2.037761    3.479845e-08          1.0          1.0
+2    3  2.637531  2.637531        2.044391   -1.155655e-08          1.0          1.0
+3    4  2.637531  2.637531        2.040564   -1.272409e-08          1.0          1.0
+4    5  2.637531  2.637531        2.024364    1.192389e-08          1.0          1.0
+
+Stats summary:
+             run     losses    fitness  execution_time  total_dg_power  voltage_min  voltage_max
+count  30.000000  30.000000  30.000000       30.000000    3.000000e+01         30.0         30.0
+mean   15.500000   2.637531   2.637531        2.093352    5.438699e-09          1.0          1.0
+std     8.803408   0.000000   0.000000        0.055738    1.436210e-08          0.0          0.0
+min     1.000000   2.637531   2.637531        2.020410   -1.737759e-08          1.0          1.0
+25%     8.250000   2.637531   2.637531        2.060443   -7.353651e-09          1.0          1.0
+50%    15.500000   2.637531   2.637531        2.087466    5.377904e-09          1.0          1.0
+75%    22.750000   2.637531   2.637531        2.106918    1.316156e-08          1.0          1.0
+max    30.000000   2.637531   2.637531        2.294735    3.479845e-08          1.0          1.0

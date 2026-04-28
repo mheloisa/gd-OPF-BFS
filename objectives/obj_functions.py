@@ -2,6 +2,7 @@
 
 
 import numpy as np
+import math
 
 class LossMinimizationObjective:
     def __init__(self, network, power_flow_solver,
@@ -68,7 +69,47 @@ class LossMinimizationObjective:
         
         return float(losses) + penalty
                               
+class BenchmarkFunctions:
+    def __init__(self, func_name="ackley", use_discrete=True):
+        self.func_name = func_name
+        self.use_discrete = use_discrete
 
+        if self.func_name not in ["ackley", "rastrigin"]:
+            raise ValueError(f"Unknown function name: {self.func_name}")
+        
+    def __call__(self, solution_dict):
+        continuous_vars = np.asarray(solution_dict["continuous"], dtype=float)
+        discrete_vars = np.asarray(solution_dict["discrete"], dtype=float)
+        
+        if self.use_discrete and discrete_vars.size > 0:
+            x = np.concatenate([continuous_vars, discrete_vars])
+        else:
+            x = continuous_vars
+            
+        if self.func_name == "ackley":
+            return self.ackley_function(x)
+        elif self.func_name == "rastrigin":
+            return self.rastrigin_function(x)
+    
+    @staticmethod    
+    def ackley_function(X):
+        D = len(X)
+        if D == 0: return 0
+        sum_sq = np.sum(X**2)
+        term1 = -20.0 * np.exp(-0.2 * np.sqrt(sum_sq / D))
+        sum_cos = np.sum(np.cos(2.0 * math.pi * X))
+        term2 = -np.exp(sum_cos / D)
+        result = term1 + term2 + 20.0 + math.e
+        return result
+    
+    @staticmethod
+    def rastrigin_function(X):
+        D = len(X)
+        if D == 0: return 0
+        sum_sq = np.sum(X**2)
+        sum_cos = np.sum(np.cos(2.0 * math.pi * X))
+        result = 10.0 * D + sum_sq - 10.0 * sum_cos
+        return result
         
 
     

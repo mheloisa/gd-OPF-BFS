@@ -48,7 +48,7 @@ def main():
     )
 
     # Select optimizer
-    optimizer_name = "JAYA"  # Options: "PSO", "JAYA", "LMO"
+    optimizer_name = "PSO"  # Options: "PSO", "JAYA", "LMO"
 
     # Get optimization parameters
     opt_params = feeder.get_optimization_parameters(optimize_Q=False)
@@ -83,11 +83,12 @@ def main():
     elif optimizer_name == "PSO":
         optimizer_class = PSO_Optimizer
         optimizer_kwargs = {
-            'population_size': N_POP,
-            'max_iterations': MAX_ITER,
+            'num_particles': N_POP,
+            'max_iter': MAX_ITER,
             'w': 0.7,
             'c1': 1.5,
-            'c2': 1.5
+            'c2': 1.5,
+            'enforce_unique_discrete': True
         }
     
     elif optimizer_name == "JAYA":

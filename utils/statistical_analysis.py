@@ -76,7 +76,7 @@ class MultipleRunAnalysis:
                     **self.optimizer_kwargs
                 )
                 if verbose:
-                    print("Running optimization...", end=" ", flush=True)
+                    print("Running optimization...", end=" \n", flush=True)
 
                 start_time = time.time()
                 best_solution, best_fitness, history = optimizer.optimize(verbose=False)
@@ -261,6 +261,7 @@ class MultipleRunAnalysis:
             print(f"Convergence comparison saved to: {save_path}")
         
         plt.show()
+        
     def _print_statistics(self, stats):
         """Print statistical summary"""
         

@@ -28,21 +28,21 @@ def repair_unique(vec, k):
 
 
 class Particle:
-    def __init__(self, m, n, x_min, x_max, k, obj_func):
+    def __init__(self, D_continuous, D_discrete, lb_cont, ub_cont, ub_disc, objective_function):
         # m: número de variáveis contínuas, n: número de variáveis discretas, k: valores possíveis discretos
-        # x_min, x_max: limites contínuos, obj_func: função objetivo
-        self.m = m
-        self.n = n
-        self.x_min, self.x_max = x_min, x_max
-        self.k = k
-        self.position_cont = np.random.uniform(x_min, x_max, m)
-        self.position_disc = np.random.randint(1, k+1, n)
-        self.velocity_cont = np.zeros(m)
-        self.velocity_disc = np.zeros(n)
+        # x_min, x_max: limites contínuos, objective_function: função objetivo
+        self.D_continuous = D_continuous
+        self.D_discrete = D_discrete
+        self.lb_cont, self.ub_cont = lb_cont, ub_cont
+        self.ub_disc = ub_disc
+        self.position_cont = np.random.uniform(lb_cont, ub_cont, D_continuous)
+        self.position_disc = np.random.randint(1, ub_disc+1, D_discrete)
+        self.velocity_cont = np.zeros(D_continuous)
+        self.velocity_disc = np.zeros(D_discrete)
         self.best_position_cont = np.copy(self.position_cont)
-        self.best_position_disc = np.random.choice(np.arange(1, k+1), size=n, replace=False)
-        self.best_value = obj_func(self.get_position())
-        self.obj_func = obj_func
+        self.best_position_disc = np.random.choice(np.arange(1, self.ub_disc+1), size=self.D_discrete, replace=False)
+        self.best_value = objective_function(self.get_position())
+        self.objective_function = objective_function
 
     def get_position(self):
         return {
@@ -51,7 +51,7 @@ class Particle:
     }
 
     def update_personal_best(self):
-        value = self.obj_func(self.get_position())
+        value = self.objective_function(self.get_position())
         if value < self.best_value:
             self.best_value = value
             self.best_position_cont = np.copy(self.position_cont)
@@ -59,21 +59,23 @@ class Particle:
     
 class PSO_Optimizer(MetaheuristicBase):
     """ Particle Swarm Optimization for mixed continuous-discrete problems."""
-    def __init__(self, obj_func, m, n, x_min, x_max, k, num_particles=30, w=0.7, c1=1.5, c2=1.5, max_iter=100):
+    def __init__(self, objective_function, D_continuous, D_discrete, lb_cont, ub_cont, ub_disc, 
+                 num_particles=30, w=0.7, c1=1.5, c2=1.5, max_iter=100, enforce_unique_discrete=True):
         
-        super().__init__(obj_func, m, n, x_min, x_max, k, num_particles, max_iter)
+        super().__init__(objective_function, D_continuous, D_discrete, lb_cont, ub_cont, ub_disc, num_particles, max_iter)
         
-        self.m = m
-        self.n = n
-        self.x_min = x_min
-        self.x_max = x_max
-        self.k = k
+        self.enforce_unique_discrete = enforce_unique_discrete
+        self.D_continuous = D_continuous
+        self.D_discrete = D_discrete
+        self.lb_cont = lb_cont
+        self.ub_cont = ub_cont
+        self.ub_disc = int(ub_disc)
         self.num_particles = num_particles
         self.max_iter = max_iter
         self.w = w
         self.c1 = c1
         self.c2 = c2
-        self.swarm = [Particle(m, n, x_min, x_max, k, obj_func) for _ in range(num_particles)]
+        self.swarm = [Particle(D_continuous, D_discrete, lb_cont, ub_cont, ub_disc, objective_function) for _ in range(num_particles)]
         self.gbest_value = float('inf')
         self.gbest_cont = None
         self.gbest_disc = None
@@ -94,8 +96,8 @@ class PSO_Optimizer(MetaheuristicBase):
         for iter in range(self.max_iter):
             for p in self.swarm:
                 # Update continuous variables
-                r1 = np.random.rand(self.m)
-                r2 = np.random.rand(self.m)
+                r1 = np.random.rand(self.D_continuous)
+                r2 = np.random.rand(self.D_continuous)
                 p.velocity_cont = (
                     self.w * p.velocity_cont +
                     self.c1 * r1 * (p.best_position_cont - p.position_cont) +
@@ -103,11 +105,11 @@ class PSO_Optimizer(MetaheuristicBase):
                 )
                 p.position_cont += p.velocity_cont
                 # Clamp to limits
-                p.position_cont = np.clip(p.position_cont, self.x_min, self.x_max)
+                p.position_cont = np.clip(p.position_cont, self.lb_cont, self.ub_cont)
 
                 # Update discrete variables (using a velocity-based probability for bit flips or changes)
-                r1 = np.random.rand(self.n)
-                r2 = np.random.rand(self.n)
+                r1 = np.random.rand(self.D_discrete)
+                r2 = np.random.rand(self.D_discrete)
                 p.velocity_disc = (
                     self.w * p.velocity_disc +
                     self.c1 * r1 * (p.best_position_disc - p.position_disc) +
@@ -116,8 +118,11 @@ class PSO_Optimizer(MetaheuristicBase):
                 # For discrete variables, map velocity to change decision
                 new_pos_disc = p.position_disc + np.round(p.velocity_disc).astype(int)
                 # Clamp and wrap to allowed discrete values
-                new_pos_disc = np.clip(new_pos_disc, 1, self.k) 
-                p.position_disc = repair_unique(new_pos_disc, self.k)
+                new_pos_disc = np.clip(new_pos_disc, 1, self.ub_disc).astype(int)
+                if self.enforce_unique_discrete:
+                    p.position_disc = repair_unique(new_pos_disc, self.ub_disc)
+                else:
+                    p.position_disc = new_pos_disc
 
                 # Update personal best
                 p.update_personal_best()
