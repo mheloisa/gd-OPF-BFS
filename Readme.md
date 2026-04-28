@@ -32,7 +32,7 @@ A modular and extensible framework for **optimal planning of Distributed Generat
 
 For this implementation, the adopted objective function is the **minimization of total active power losses** in the network, with additional penalty terms applied whenever a candidate solution violates operational constraints. According to the `LossMinimizationObjective` class, the minimized value is given by:
 
-$ \min F(\mathbf{x}) = P_{\mathrm{loss}}(\mathbf{x}) + \Pi(\mathbf{x}), $
+$\min F(\mathbf{x}) = P_{\mathrm{loss}}(\mathbf{x}) + \Pi(\mathbf{x}),$
 
 where:
 
