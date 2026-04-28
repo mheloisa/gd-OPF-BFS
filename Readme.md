@@ -32,7 +32,11 @@ A modular and extensible framework for **optimal planning of Distributed Generat
 
 For this implementation, the adopted objective function is the **minimization of total active power losses** in the network, with additional penalty terms applied whenever a candidate solution violates operational constraints. According to the `LossMinimizationObjective` class, the minimized value is given by:
 
+<<<<<<< HEAD
 $\min F(\mathbf{x}) = P_{\mathrm{loss}}(\mathbf{x}) + \Pi(\mathbf{x}),$
+=======
+$\min F(\mathbf{x}) = P_{\mathrm{loss}} (\mathbf{x}) + \Pi(\mathbf{x}),$
+>>>>>>> a45d22d (changes readme v2)
 
 where:
 
@@ -105,7 +109,11 @@ This logic is implemented in `LossMinimizationObjective` class.
 
 The sum of the allocated active powers must respect the specified penetration limit:
 
+<<<<<<< HEAD
 $\sum_{k=1}^{n_{dg}} P_{dg,k} \leq P_{\mathrm{pen}}$
+=======
+$ sum_{k=1}^{n_{dg}} P_{dg,k} \leq P_{\mathrm{pen}}$
+>>>>>>> a45d22d (changes readme v2)
 
 In the main script, this limit is defined as 30% of the total active load of the network:
 
