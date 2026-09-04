@@ -106,7 +106,7 @@ class LMO_Optimizer(MetaheuristicBase):
                         x_best_internal = x_final_internal.copy()
                         self.f_best = f_final
             
-            self.convergence_history.append(self.f_best/1e6)
+            self.convergence_history.append(float(self.f_best))
 
             if verbose and (t % 100 == 0 or t == self.max_iterations):
                 print(f"Iteração {t}/{self.max_iterations}: Melhor Fitness = {self.f_best:.10f}")

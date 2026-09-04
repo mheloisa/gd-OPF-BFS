@@ -1,7 +1,7 @@
 from models.radial_network import radialNetwork
 import numpy as np
 
-class PowerFlowBFS:
+class BFSPowerSummation:
     """
     This class implements the Backward/Forward Sweep (BFS) power flow algorithm for radial distribution networks.
 
@@ -16,7 +16,7 @@ class PowerFlowBFS:
     - Q_inj: Reactive power injections at each bus [MVar].
     - Q_branch: Reactive power flows in each branch [MVar].
     - delta_Q_branch: Reactive power losses in each branch [MVar].
-    - convergiu: Convergence flag.
+    - convergence: Convergence flag.
     
     Methods:
     - solve_power_flow(radialNetwork, verbose): Solves the power flow using the BFS method.

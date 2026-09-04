@@ -18,7 +18,6 @@ def main():
     lb_cont = -32
     ub_cont = 32
     ub_disc = 64
-    N_RUNS = 30
     N_POP = 100
     MAX_ITER = 1000
 

@@ -63,9 +63,9 @@ class LossMinimizationObjective:
             v = V_pu[k]
             
             if v < self.V_min:
-                penalty += 1e6 * (self.V_min - v) ** 2
+                penalty += 1e8 * (self.V_min - v) ** 2
             elif v > self.V_max:
-                penalty += 1e6 * (v - self.V_max) ** 2
+                penalty += 1e8 * (v - self.V_max) ** 2
         
         return float(losses) + penalty
                               

@@ -86,7 +86,7 @@ def main():
     optimizer_name = "JAYA"   # "PSO", "JAYA", "LMO"
 
     # Select function
-    function_name = "rastrigin"  # "ackley", "rastrigin"
+    function_name = "ackley"  # "ackley", "rastrigin"
 
     # CONFIGURATION
     if function_name == "ackley":

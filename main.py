@@ -3,7 +3,7 @@ import time
 import numpy as np
 
 from models.radial_network import radialNetwork
-from power_flow.power_sum import PowerFlowBFS
+from power_flow.power_sum import BFSPowerSummation
 from objectives.obj_functions import LossMinimizationObjective
 from optimization.lmo import LMO_Optimizer
 from optimization.pso import PSO_Optimizer
@@ -13,7 +13,7 @@ from utils.statistical_analysis import MultipleRunAnalysis
 
 def main():
     base_dir = Path(__file__).resolve().parent
-    feeder_file = base_dir / "data" / "Rede417barrasAdaptado.txt"
+    feeder_file = base_dir / "data" / "IEEE_feedertest_33Bus.txt"
 
     feeder = radialNetwork(feeder_file)
 
@@ -21,20 +21,20 @@ def main():
     print("n_branches =", len(feeder.branches))
     print("children[0] =", feeder.children[0])
 
-    pf_solver = PowerFlowBFS(feeder, tol=1e-3, max_iter=100)
+    pf_solver = BFSPowerSummation(feeder, tol=1e-3, max_iter=100)
 
     total_load_p = float(np.sum(feeder.P_load))
     total_load_q = float(np.sum(feeder.Q_load))
     losses_base = pf_solver.solve_power_flow(feeder, verbose=False)
 
     print("\n=== INFORMATIONS OF THE NETWORK ===")
-    print(f"Total active load: {total_load_p:.3f} MW")
-    print(f"Total reactive load: {total_load_q:.3f} Mvar")
-    print(f"Active power losses (base case): {losses_base:.3f} MW")
+    print(f"Total active load: {total_load_p:.6f} MW")
+    print(f"Total reactive load: {total_load_q:.6f} Mvar")
+    print(f"Active power losses (base case): {losses_base:.6f} MW")
 
     # Define search space
-    n_dg = 10
-    penetration_limit = 0.30 * total_load_p
+    n_dg = 1
+    penetration_limit = 0.35 * total_load_p
 
     feeder.define_search_space(
         candidate_buses=None,
@@ -43,12 +43,12 @@ def main():
         n_dg=n_dg,
         decision="pos_P",
         position_mode="free",
-        q_mode="pf",
+        q_mode="zero",
         verbose=True
     )
 
     # Select optimizer
-    optimizer_name = "PSO"  # Options: "PSO", "JAYA", "LMO"
+    optimizer_name = "JAYA"  # Options: "PSO", "JAYA", "LMO"
 
     # Get optimization parameters
     opt_params = feeder.get_optimization_parameters(optimize_Q=False)
@@ -63,7 +63,7 @@ def main():
     )
 
     # CONFIGURATION
-    N_RUNS = 100
+    N_RUNS = 1
     N_POP = 100
     MAX_ITER = 1000
 
@@ -112,26 +112,19 @@ def main():
     )
     # Run multiple times and get stats
     stats = analysis.run_multiple_times(n_runs=N_RUNS, verbose=True)
-
-    print("\n" + "="*60)
-    print("Results Analysis")
-    print("="*60)
-
     # Boxplot
-    analysis.plot_boxplot(save_path=f'results_{optimizer_name}_boxplot.png')
+    #analysis.plot_boxplot(save_path=f'results_{optimizer_name}_417Bus_boxplot.png')
 
     # Convergence comparison
-    analysis.plot_convergence_comparison(
-        n_samples=10, 
-        save_path=f'results_{optimizer_name}_convergence_multi.png'
-    )
+    #analysis.plot_convergence_comparison(
+    #    n_samples=10, 
+    #    save_path=f'results_{optimizer_name}_417Bus_convergence_multi.png'
+    #)
 
     # Export results
-    df = analysis.export_to_csv(f'results_{optimizer_name}_statistical.csv')
-    print(f"\nData preview:")
-    print(df.head())
-    print(f"\nStats summary:")
-    print(df.describe())
+    #df = analysis.export_to_csv(f'results_{optimizer_name}_417Bus_statistical.csv')
+    #print(f"Data preview:")
+    #print(df.head())
 
     # Apply best solution
     best_solution = analysis.best_overall_solution

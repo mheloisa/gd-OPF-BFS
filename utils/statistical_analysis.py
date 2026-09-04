@@ -202,8 +202,6 @@ class MultipleRunAnalysis:
         bp['means'][0].set_markersize(8)
         
         ax.set_ylabel('Losses (MW)', fontsize=12)
-        ax.set_title(f'Loss Distribution - {self.optimizer_class.__name__}', 
-                     fontsize=14, fontweight='bold')
         ax.grid(True, alpha=0.3, axis='y')
         
         plt.tight_layout()
@@ -212,7 +210,7 @@ class MultipleRunAnalysis:
             plt.savefig(save_path, dpi=300, bbox_inches='tight')
             print(f"Boxplot saved to: {save_path}")
         
-        plt.show()
+    
 
     def plot_convergence_comparison(self, n_samples=10, save_path=None):
         """Plot convergence curves from multiple runs"""
@@ -248,9 +246,7 @@ class MultipleRunAnalysis:
                linestyle='--', label='Average')
         
         ax.set_xlabel('Iteration', fontsize=12)
-        ax.set_ylabel('Best Fitness (MW)', fontsize=12)
-        ax.set_title(f'Convergence Curves - {self.optimizer_class.__name__}', 
-                    fontsize=14, fontweight='bold')
+        ax.set_ylabel(f'Best Fitness (MW) - {self.optimizer_class.__name__}', fontsize=12)
         ax.legend()
         ax.grid(True, alpha=0.3)
         
@@ -260,7 +256,7 @@ class MultipleRunAnalysis:
             plt.savefig(save_path, dpi=300, bbox_inches='tight')
             print(f"Convergence comparison saved to: {save_path}")
         
-        plt.show()
+        
         
     def _print_statistics(self, stats):
         """Print statistical summary"""
@@ -286,8 +282,8 @@ class MultipleRunAnalysis:
         print(f"Std:    {stats['execution_time']['std']:.2f}")
         
         print(f"\n--- Voltage Profile (p.u.) ---")
-        print(f"V_min: {stats['voltage']['min_mean']:.4f} ± {stats['voltage']['min_std']:.4f}")
-        print(f"V_max: {stats['voltage']['max_mean']:.4f} ± {stats['voltage']['max_std']:.4f}")
+        print(f"Mean V_min: {stats['voltage']['min_mean']:.4f} ± {stats['voltage']['min_std']:.4f}")
+        print(f"Mean V_max: {stats['voltage']['max_mean']:.4f} ± {stats['voltage']['max_std']:.4f}")
         
         print(f"\n{'='*70}\n")
 
@@ -306,7 +302,6 @@ class MultipleRunAnalysis:
         
         df.to_csv(filepath, index=False)
         print(f"Results exported to: {filepath}")
-        print(f"Total runs: {len(df)}")
         
         return df
 

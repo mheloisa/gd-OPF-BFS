@@ -15,8 +15,7 @@ class radialBranch:
     - X: Reactance of the branch [Ohm].
 
     """
-    def __init__(self, from_bus, to_bus, R, X):
-        self.from_bus = int(from_bus)  # Starting bus of the branch
+    def __init__(self, to_bus, R, X):
         self.to_bus = int(to_bus)      # Ending bus of the branch
         self.R = float(R)      # Resistance of the branch [Ohm]
         self.X = float(X)      # Reactance of the branch [Ohm]
@@ -77,6 +76,7 @@ class radialNetwork:
             branchs_temp = []
             loads_p_temp = {}
             loads_q_temp = {}
+            fathers_temp = {}
             
             # Processar dados dos trechos (a partir da linha 2)
             for line in lines[2:]:
@@ -93,7 +93,8 @@ class radialNetwork:
                 
                 set_bus.add(from_bus)
                 set_bus.add(to_bus)
-                branchs_temp.append(radialBranch(from_bus, to_bus, r_ohm, x_ohm))
+                branchs_temp.append(radialBranch(to_bus, r_ohm, x_ohm))
+                fathers_temp[to_bus] = from_bus
                 loads_p_temp[to_bus] = p_load   
                 loads_q_temp[to_bus] = q_load
             
@@ -103,6 +104,9 @@ class radialNetwork:
             self.P_dg   = np.zeros(self.n_bus, dtype=float)
             self.Q_dg   = np.zeros(self.n_bus, dtype=float)
             self.V_base = np.full(self.n_bus, self.v_kv, dtype=float)
+            self.fathers = [-1] * self.n_bus
+            for child, parent in fathers_temp.items():
+                self.fathers[child] = parent
 
             for bus, p in loads_p_temp.items():
                 self.P_load[bus] = p
@@ -121,17 +125,18 @@ class radialNetwork:
 
     def tree_construction(self):
         '''This method constructs the radial tree structure of the network.'''
-        self.fathers = [-1] * self.n_bus
         self.children = [[] for _ in range(self.n_bus)]
         self.R = np.zeros(self.n_bus)
         self.X = np.zeros(self.n_bus)
 
         for branch in self.branches:
-            if branch.from_bus == 0 and branch.to_bus == 0:
+            to_bus = branch.to_bus
+            from_bus = self.fathers[to_bus]
+
+            if from_bus == -1:
                 continue
         
-            self.fathers[branch.to_bus] = branch.from_bus
-            self.children[branch.from_bus].append(branch.to_bus)
+            self.children[from_bus].append(branch.to_bus)
             self.R[branch.to_bus] = branch.R
             self.X[branch.to_bus] = branch.X
 
@@ -201,7 +206,7 @@ class radialNetwork:
 
     def define_search_space(self, candidate_buses=None, P_min=0.0, P_max=1.0, n_dg=1,
                         decision="pos_P", position_mode="free",
-                        q_mode="zero", pf=0.95, Q_min=0.0, Q_max=0.0,
+                        q_mode="zero", pf=0.82, Q_min=0.0, Q_max=0.0,
                         verbose=True):
         """Define the search space for DG allocation.
         
@@ -270,7 +275,7 @@ class radialNetwork:
             else:
                 print(f"Position: {position_mode} | {len(candidates)} candidates")
             print(f"Number of DGs: {n_dg}")
-            print(f"Active power: [{P_min}, {P_max}] MW")
+            print(f"Active power: [{P_min}, {P_max:.6f}] MW")
             
             if q_mode == "zero":
                 print("Reactive: Q = 0")
