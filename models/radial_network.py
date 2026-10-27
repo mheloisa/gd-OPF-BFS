@@ -206,7 +206,7 @@ class radialNetwork:
 
     def define_search_space(self, candidate_buses=None, P_min=0.0, P_max=1.0, n_dg=1,
                         decision="pos_P", position_mode="free",
-                        q_mode="zero", pf=0.82, Q_min=0.0, Q_max=0.0,
+                        q_mode="zero", pf=0.95, Q_min=0.0, Q_max=0.0,
                         verbose=True):
         """Define the search space for DG allocation.
         

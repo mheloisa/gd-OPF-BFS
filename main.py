@@ -33,8 +33,8 @@ def main():
     print(f"Active power losses (base case): {losses_base:.6f} MW")
 
     # Define search space
-    n_dg = 1
-    penetration_limit = 0.35 * total_load_p
+    n_dg = 3
+    penetration_limit = 0.70 * total_load_p
 
     feeder.define_search_space(
         candidate_buses=None,
@@ -43,7 +43,7 @@ def main():
         n_dg=n_dg,
         decision="pos_P",
         position_mode="free",
-        q_mode="zero",
+        q_mode="pf",
         verbose=True
     )
 
