@@ -4,6 +4,11 @@ import matplotlib.pyplot as plt
 import time
 from pathlib import Path
 import traceback
+from matplotlib.ticker import ScalarFormatter, MaxNLocator
+
+# Preserva texto editável no SVG e fontes vetoriais no PDF.
+plt.rcParams["svg.fonttype"] = "none"
+plt.rcParams["pdf.fonttype"] = 42
 
 class MultipleRunAnalysis:
     """Run optimizer multiple times and compute statistical metrics."""
@@ -214,47 +219,91 @@ class MultipleRunAnalysis:
 
     def plot_convergence_comparison(self, n_samples=10, save_path=None):
         """Plot convergence curves from multiple runs"""
-        
-        fig, ax = plt.subplots(figsize=(10, 6))
-        
+
+        fig, ax = plt.subplots(figsize=(8.0, 5.8))
+
         # Plot sample of convergence curves
-        indices = np.random.choice(len(self.results['convergence_history']), 
-                                   min(n_samples, len(self.results['convergence_history'])), 
-                                   replace=False)
-        
+        indices = np.random.choice(
+            len(self.results['convergence_history']),
+            min(n_samples, len(self.results['convergence_history'])),
+            replace=False
+        )
+
         for idx in indices:
-            ax.plot(self.results['convergence_history'][idx], 
-                   alpha=0.3, color='gray', linewidth=1)
-        
+            ax.plot(
+                self.results['convergence_history'][idx],
+                alpha=0.22,
+                color='black',
+                linewidth=1.5
+            )
+
         # Plot best run
         best_idx = self.best_overall_idx
-        ax.plot(self.results['convergence_history'][best_idx], 
-               color='#2E86AB', linewidth=2, label='Best Run')
-        
+        ax.plot(
+            self.results['convergence_history'][best_idx],
+            color='#2E86AB',
+            linewidth=2.8,
+            label='Best Run'
+        )
+
         # Plot average convergence
         max_len = max(len(h) for h in self.results['convergence_history'])
         avg_convergence = np.zeros(max_len)
         counts = np.zeros(max_len)
-        
+
         for history in self.results['convergence_history']:
             for i, val in enumerate(history):
                 avg_convergence[i] += val
                 counts[i] += 1
-        
+
         avg_convergence = avg_convergence / counts
-        ax.plot(avg_convergence, color='red', linewidth=2, 
-               linestyle='--', label='Average')
-        
-        ax.set_xlabel('Iteration', fontsize=12)
-        ax.set_ylabel(f'Best Fitness (MW) - {self.optimizer_class.__name__}', fontsize=12)
-        ax.legend()
+        ax.plot(
+            avg_convergence,
+            color='red',
+            linewidth=2.8,
+            linestyle='--',
+            label='Average'
+        )
+
+        # Labels
+        ax.set_xlabel('Iteration', fontsize=18)
+        ax.set_ylabel('Fitness (MW)', fontsize=18)
+
+        # Ticks
+        ax.tick_params(axis='both', labelsize=15, width=1.2, length=6)
+
+        # Improve Y-axis formatting
+        formatter = ScalarFormatter(useMathText=True)
+        formatter.set_scientific(True)
+        formatter.set_powerlimits((0, 0))
+        ax.yaxis.set_major_formatter(formatter)
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=5))
+
+        # Small padding so curves do not stick to borders
+        ax.margins(x=0.02, y=0.08)
+
+        # Grid
         ax.grid(True, alpha=0.3)
-        
+
+        # Legend
+        ax.legend(
+            fontsize=15,
+            loc='upper right',
+            frameon=True
+        )
+
         plt.tight_layout()
-        
+
         if save_path:
-            plt.savefig(save_path, dpi=300, bbox_inches='tight')
-            print(f"Convergence comparison saved to: {save_path}")
+            base = save_path.rsplit('.', 1)[0]
+            plt.savefig(f"{base}.svg", bbox_inches='tight')
+            plt.savefig(f"{base}.pdf", bbox_inches='tight')
+            plt.savefig(f"{base}.png", dpi=400, bbox_inches='tight')
+            print(f"Convergence comparison saved to: {base}.svg")
+            print(f"Convergence comparison saved to: {base}.pdf")
+            print(f"Convergence comparison saved to: {base}.png")
+
+        plt.close(fig)
         
         
         

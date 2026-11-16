@@ -33,17 +33,18 @@ def main():
     print(f"Active power losses (base case): {losses_base:.6f} MW")
 
     # Define search space
-    n_dg = 3
-    penetration_limit = 0.70 * total_load_p
+    n_dg = 5
+    penetration_limit = 0.35 * total_load_p
 
     feeder.define_search_space(
         candidate_buses=None,
         P_min = 0.0,
-        P_max = penetration_limit / n_dg,
+        P_max = penetration_limit/n_dg,
         n_dg=n_dg,
         decision="pos_P",
         position_mode="free",
         q_mode="pf",
+        pf=0.95,
         verbose=True
     )
 
@@ -63,7 +64,7 @@ def main():
     )
 
     # CONFIGURATION
-    N_RUNS = 1
+    N_RUNS = 100
     N_POP = 100
     MAX_ITER = 1000
 
@@ -116,15 +117,15 @@ def main():
     #analysis.plot_boxplot(save_path=f'results_{optimizer_name}_417Bus_boxplot.png')
 
     # Convergence comparison
-    #analysis.plot_convergence_comparison(
-    #    n_samples=10, 
-    #    save_path=f'results_{optimizer_name}_417Bus_convergence_multi.png'
-    #)
+    analysis.plot_convergence_comparison(
+    n_samples=10,
+    save_path=f'results_{optimizer_name}_IEEE33BUS_convergence_multi.svg'
+)
 
     # Export results
-    #df = analysis.export_to_csv(f'results_{optimizer_name}_417Bus_statistical.csv')
-    #print(f"Data preview:")
-    #print(df.head())
+    df = analysis.export_to_csv(f'results_{optimizer_name}_IEEE33BUS_statistical.csv')
+    print(f"Data preview:")
+    print(df.head())
 
     # Apply best solution
     best_solution = analysis.best_overall_solution
