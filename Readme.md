@@ -1,598 +1,469 @@
-# Optimization Framework for Distributed Generation Allocation in Radial Networks
+# Distributed Generation Siting and Sizing in Radial Distribution Networks
 
-A modular and extensible framework for **optimal planning of Distributed Generation (DG)** in radial distribution networks, using the **Backward-Forward Sweep (Power Sum)** power flow method and metaheuristic optimization algorithms.
+**A modular Python framework for mixed-variable optimization using PSO, JAYA, and Logarithmic Mean-Based Optimization (LMO).**
 
-**Flexibility in decision variables:**
-- Optimize only power (fixed buses);
-- Optimize position + power;
-- Reactive power control (Q = 0, by power factor, or as a variable).
+This repository provides a computational framework for the simultaneous **siting** (selection of installation buses) and **sizing** (determination of installed active-power capacities) of distributed generation (DG) units in radial electrical distribution networks. Candidate configurations are evaluated through a **forward–backward sweep power-flow method based on the Sum of Powers Method (MSP)**. The principal optimization objective is to **minimize total active power losses**, subject to DG capacity, penetration, and bus-voltage constraints.
 
-**Modular object-oriented architecture:**
-- Easy extension for new optimizers;
-- Easy addition of new objectives.
 
-**Three implemented metaheuristics:**
-- **LMO** (Logarithmic Mean Optimization) - Parameter-free;
-- **PSO** (Particle Swarm Optimization) - Classic and robust;
-- **JAYA** - Simple and efficient.
+The formulation and comparative methodology are described in the WCNPS 2026 paper:
+
+> M. H. de P. Silva, B. A. de Souza, and N. S. D. Brito, **“Siting and Sizing of Distributed Generation in Distribution Systems Using Metaheuristics: A Comparative Study,”** *11th Workshop on Communication Networks and Power Systems (WCNPS)*, 2026.
 
 ---
 
-## 1. Project Objectives
+## Contents
 
-- **Minimize total active losses** in the feeder;
-- **Improve the voltage profile** by keeping voltage magnitudes within regulatory limits: 0.95 ≤ V ≤ 1.05 p.u.;
-- Simultaneously optimize the **location and sizing** of DG units.
+1. [Main capabilities](#1-main-capabilities)
+2. [Optimization problem](#2-optimization-problem)
+3. [Electrical model and power-flow evaluation](#3-electrical-model-and-power-flow-evaluation)
+4. [Optimization algorithms](#4-optimization-algorithms)
+5. [Framework architecture](#5-framework-architecture)
+6. [Repository organization](#6-repository-organization)
+7. [Installation and execution](#7-installation-and-execution)
+8. [Example: IEEE 33-bus study configuration](#8-example-ieee-33-bus-study-configuration)
+9. [Other configuration options](#9-other-configuration-options)
+10. [Multiple-run analysis](#10-multiple-run-analysis)
 
----
-
-## 2. Optimization Problem Formulation
-
-### 2.1 Objective Function
-
-For this implementation, the adopted objective function is the **minimization of total active power losses** in the network, with additional penalty terms applied whenever a candidate solution violates operational constraints. According to the `LossMinimizationObjective` class, the minimized value is given by:
-
-
-$\min F(\mathbf{x}) = P_{\mathrm{loss}}(\mathbf{x}) + \Pi(\mathbf{x}),$
-
-where:
-
-- $P_{\mathrm{loss}}(\mathbf{x})$ is the total active power loss calculated by the BFS power flow;
-- $\Pi(\mathbf{x})$ is the penalty term associated with constraint violations.
-
-In the code, the decision vector $\mathbf{x}$ is composed of:
-
-- **discrete variables**: bus indices where the DG units are installed;
-- **continuous variables**: active power outputs of the DG units;
-- optionally, the code structure already supports future expansion for reactive power values as continuous variables, although the current objective function is called with `optimize_Q=False`.
-
-### 2.2 Loss Model
-
-The active power losses are obtained from the `PowerFlowBFS` solver, which calculates, for each branch, the following term:
-
-$\Delta P_j = R_j \frac{P_j^2 + Q_j^2}{V_j^2}$
-
-where:
-
-- $R_j$: resistance of the branch associated with bus $j$;
-- $P_j$: active power flow in the branch;
-- $Q_j$: reactive power flow in the branch;
-- $V_j$: voltage magnitude at bus $j$.
-
-The total active power loss of the network is then:
-
-$P_{\mathrm{loss}} = \sum_{j=1}^{N_b-1} \Delta P_j$
-
-where $N_b$ is the total number of buses in the network. This quantity, expressed in MW, is the main performance criterion minimized by the framework. Its implementation follows directly from the calculation performed in the `solve_power_flow()` routine of the `power_sum.py` file.
-
-### 2.3 Net Power Injections
-
-The network is evaluated based on the nodal net power injections:
-
-$P_i^{\mathrm{inj}} = P_i^{\mathrm{load}} - P_i^{\mathrm{dg}}$
-
-$Q_i^{\mathrm{inj}} = Q_i^{\mathrm{load}} - Q_i^{\mathrm{dg}}$
-
-That is, DG reduces the net demand observed by the feeder. This modeling is implemented in the `net_power_injections()` method of the `radialNetwork` class.
 
 ---
 
-## 3. Considered Constraints
+## 1. Main capabilities
 
-The current formulation explicitly considers the following constraints.
+- **Joint DG siting and sizing:** optimize discrete installation-bus locations and continuous active-power capacities in the same decision vector.
+- **Modular architecture:** reuse one electrical evaluation procedure with different optimization algorithms.
+- **Three metaheuristics:** Particle Swarm Optimization (**PSO**), **JAYA**, and Logarithmic Mean-Based Optimization (**LMO**).
+- **Radial power-flow solver:** evaluate bus voltages and branch losses with the MSP forward–backward sweep method.
+- **Operational constraints:** account for DG capacity limits, aggregate penetration, permissible bus-voltage magnitudes, and uniqueness of installation buses.
+- **Configurable DG representation:** use a prescribed power factor, zero reactive injection, or other modes exposed by the network interface, as explained below.
+- **Repeated-run analysis:** assess stochastic behavior through descriptive statistics, convergence histories, execution times, CSV exports, and plots.
 
-### 3.1 Voltage Limits
+The framework supports multiple study configurations. However, the WCNPS 2026 experiment specifically optimized a fixed number of DG units with both bus locations and active-power capacities as decision variables, with reactive injection calculated from a fixed power factor of 0.95.
 
-For each bus of the network, except the slack bus, the following limits must be respected:
+## 2. Optimization problem
 
-$V_{\min} \leq V_i \leq V_{\max}$
+### 2.1 Decision variables
 
-In `main.py`, the adopted configuration is:
+For a predefined number of DG units, $N_{\mathrm{DG}}$, the mixed-variable candidate is
 
-$V_{\min} = 0.95 \; \text{p.u.}, \qquad V_{\max} = 1.05 \; \text{p.u.}$
+$$
+\mathbf{x} = \begin{bmatrix}\mathbf{P}_{\mathrm{DG}}^{T} & \mathbf{z}^{T}\end{bmatrix}^{T},
+$$
 
-If any bus violates this interval, a quadratic penalty is applied to the objective function:
+where
 
-$\Pi_V = \sum_i \begin{cases} 10^6 (V_{\min} - V_i)^2, & V_i < V_{\min} \\ 10^6 (V_i - V_{\max})^2, & V_i > V_{\max} \\0, & \text{otherwise} \end{cases}$
+- $\mathbf{P}_{\mathrm{DG}} = [P_{\mathrm{DG},1},\ldots,P_{\mathrm{DG},N_{\mathrm{DG}}}]^T$ contains continuous DG active-power capacities;
+- $\mathbf{z} = [z_1,\ldots,z_{N_{\mathrm{DG}}}]^T$ contains discrete installation-bus indices.
 
-This logic is implemented in `LossMinimizationObjective` class.
+Each candidate specifies where the DG units are installed and how much active power each unit injects in the modeled operating condition. Bus indices must refer to admissible, distinct non-slack buses.
 
-### 3.2 Total DG Penetration Limit
+### 2.2 DG representation
 
-The sum of the allocated active powers must respect the specified penetration limit:
+DG units are modeled as **PQ injections**, incorporated into the nodal power balance as negative loads. At bus $i$,
 
-$\sum_{k=1}^{n_{dg}} P_{dg,k} \leq P_{\mathrm{pen}}$
+$$
+P_{L,i} = P_{D,i} - P_{\mathrm{DG},i},
+$$
 
-In the main script, this limit is defined as 30% of the total active load of the network:
+$$
+Q_{L,i} = Q_{D,i} - Q_{\mathrm{DG},i},
+$$
 
-$P_{\mathrm{pen}} = 0.30 \cdot P_{\mathrm{load,tot}}$
+where $P_{D,i}$ and $Q_{D,i}$ are the original nodal demands and $P_{L,i}$ and $Q_{L,i}$ are the resulting net demands.
 
-If the sum of the DG powers exceeds this limit, the code applies a penalty of the following type:
+For the fixed-power-factor formulation used in the paper, reactive injection is not independently optimized. It is determined from active injection by
 
-$\Pi_{\mathrm{pen}} = 10^9\left(\sum_{k=1}^{n_{dg}} P_{dg,k} - P_{\mathrm{pen}}\right)^2$
+$$
+Q_{\mathrm{DG},g} = P_{\mathrm{DG},g}\tan\!\left[\cos^{-1}(\mathrm{pf})\right].
+$$
 
-according to the `LossMinimizationObjective` class.
+The direction/sign of reactive injection must follow the convention adopted by the network implementation.
 
-### 3.3 Uniqueness of Allocation Buses
+### 2.3 Objective function
 
-It is not allowed to allocate two DG units at the same bus within the same candidate solution. If repeated buses occur, the solution is considered infeasible and receives a severe penalty. In the objective function, this is handled by directly returning a very high value (`1e9`).
+The objective function is the minimization of total active power losses:
 
-In the case of PSO, there is also an explicit repair routine (`repair_unique`) to avoid duplication in the discrete bus indices.
+$$
+\min_{\mathbf{x}}\;P_{\mathrm{loss}}(\mathbf{x})
+=\min_{\mathbf{x}}\;\sum_{\ell\in\Omega_r}\Delta P_{\ell}(\mathbf{x}),
+$$
 
-### 3.4 Decision Variable Limits
+where $\Omega_r$ is the set of network branches and $\Delta P_{\ell}$ is the active loss in branch $\ell$.
 
-Each DG unit must respect the lower and upper bounds defined in the search space:
+Operational-limit violations are handled during the optimization using a penalized fitness function:
 
-$P_{\min} \leq P_{dg,k} \leq P_{\max}$
+$$
+F(\mathbf{x}) = P_{\mathrm{loss}}(\mathbf{x})
++\Phi_{\mathrm{DG}}(\mathbf{x})+\Phi_V(\mathbf{x}),
+$$
 
-When the position is also a decision variable, each discrete index must belong to the set of candidate buses defined by the user. The `radialNetwork` class allows two main modes:
+where $\Phi_{\mathrm{DG}}$ and $\Phi_V$ penalize excessive DG penetration and voltage-limit violations, respectively. They are zero for feasible configurations. Candidates with repeated DG buses or non-convergent power flows are treated as infeasible and receive a penalized fitness.
 
-- `decision="P"`: only the active powers are optimized, with previously fixed buses;
-- `decision="pos_P"`: position and active power are simultaneously optimized.
+### 2.4 Constraints
 
-Furthermore, for `position_mode="free"`, all buses except the slack bus may be candidates; for `position_mode="fixed"`, only a subset provided by the user is allowed. These rules are implemented in `define_search_space()` and `get_optimization_parameters()`.
+The principal constraints are:
 
-#### Decision Modes (`decision`)
+ - Individual DG capacity limits
 
-| Mode      | Description    | Optimized Variables     |
-| --------- | -------------- | ----------------------- |
-| `"P"`     | Fixed buses    | Only active powers      |
-| `"pos_P"` | Variable buses | Position + active power |
+$$
+P_{\mathrm{DG},g}^{\min}\le P_{\mathrm{DG},g}\le P_{\mathrm{DG},g}^{\max},
+\qquad g=1,\ldots,N_{\mathrm{DG}}.
+$$
 
-#### Position Modes (`position_mode`)
+ - Aggregate DG penetration limit
 
-| Mode      | Description    | Applicable When                                |
-| --------- | -------------- | ---------------------------------------------- |
-| `"free"`  | Any bus        | `decision="pos_P"`                             |
-| `"fixed"` | Restricted set | `decision="pos_P"` + `candidate_buses` defined |
+$$
+\sum_{g=1}^{N_{\mathrm{DG}}}P_{\mathrm{DG},g}
+\le p\,P_{L}^{\mathrm{tot}},
+$$
 
-#### Reactive Power Modes (`q_mode`)
+where $p$ is the user-specified penetration fraction and $P_L^{\mathrm{tot}}$ is total network active demand. 
 
-| Mode       | Description        | Additional Parameters |
-| ---------- | ------------------ | --------------------- |
-| `"zero"`   | Q = 0              | -                     |
-| `"pf"`     | Q via power factor | `pf` (e.g., 0.95)     |
-| `"limits"` | Q as a variable    | `Q_min`, `Q_max`      |
+- Voltage magnitude limits
 
-### 3.5 Electrical Feasibility and Power Flow Convergence
+$$
+V^{\min}\le V_i\le V^{\max}, \qquad i\in\Omega_b,
+$$
 
-Whenever a candidate solution causes the power flow calculation to fail, the objective function returns an extremely high penalty (`1e12`). Thus, solutions that induce inappropriate numerical behavior or electrically inconsistent operating conditions are automatically rejected by the search process in the `LossMinimizationObjective` class.
+where $\Omega_b$ is the set of monitored buses.
 
----
+**Location uniqueness and power-flow feasibility**
 
-## 4. Radial Network Modeling
+- The same bus cannot be selected more than once for the DG units in a candidate solution.
+- Only admissible installation buses are considered.
+- A candidate that produces a non-convergent power flow is infeasible.
 
-The electrical network model is defined by the `radialNetwork` class, which represents:
+The magnitudes and implementation of penalty coefficients are defined in the objective-function code and should be checked when modifying the study configuration.
 
-- number of buses;
-- slack bus;
-- active and reactive loads per bus;
-- base voltage;
-- active and reactive distributed generation vectors;
-- branches with resistance and reactance;
-- parent-child relationships of the radial topology.
+## 3. Electrical model and power-flow evaluation
 
-The feeder is read from a text file. During network loading, the code:
+### 3.1 Radial network representation
 
-1. reads the system parameters;
-2. stores the branches as `radialBranch` objects;
-3. builds the nodal load vectors;
-4. constructs the radial tree;
-5. prepares the data structures required by the BFS method.
+The `radialNetwork` model stores the network topology and electrical data, including branch resistance and reactance, nodal active and reactive demands, slack-bus information, and DG injections. Branches are represented through `radialBranch` objects.
 
-The topology is validated by checking connectivity and the absence of loops, reinforcing that the framework was specifically designed for **radial networks**.
+The topology is organized as a radial parent–child structure, allowing the power-flow algorithm to traverse branches from downstream buses to the substation and back.
 
----
+### 3.2 Sum of Powers Method (MSP)
 
-## 5. Backward/Forward Sweep Power Flow
+Each candidate is evaluated using the forward–backward sweep approach implemented in `power_flow/power_sum.py`.
 
-The `power_flow/power_sum.py` module implements the BFS method, which is suitable for radial systems. The process essentially follows two iterative steps:
+**Step 1 — Apply DG injections.** Decode the candidate vector, map installation indices to buses, and compute the corresponding net active and reactive demands.
 
-### 5.1 Backward Sweep
+**Step 2 — Backward sweep.** Accumulate active and reactive power demands and downstream branch losses toward the substation. For bus $i$,
 
-In the backward sweep, branch powers are accumulated from the leaves toward the root:
+$$
+P_i=P_{L,i}+\sum_{j\in\mathcal{F}_i}(P_j+\Delta P_j),
+$$
 
-$P_j = P_j^{\mathrm{inj}} + \sum_{m \in \Omega_j^{\mathrm{child}}} \left(P_m + \Delta P_m\right)$
+$$
+Q_i=Q_{L,i}+\sum_{j\in\mathcal{F}_i}(Q_j+\Delta Q_j),
+$$
 
-$Q_j = Q_j^{\mathrm{inj}} + \sum_{m \in \Omega_j^{\mathrm{child}}} \left(Q_m + \Delta Q_m\right)$
+where $\mathcal{F}_i$ denotes the set of immediate downstream buses.
 
-### 5.2 Forward Sweep
+**Step 3 — Forward sweep.** Update voltage magnitudes from the substation toward terminal buses. For the branch between an upstream bus $k$ and downstream bus $i$,
 
-In the forward sweep, voltage magnitudes are updated from the root toward the leaves, together with the losses of each branch. The implemented algorithm uses the following expressions:
+$$
+V_i=\sqrt{B_i+\sqrt{B_i^2-C_i}},
+$$
 
-$B = \frac{V_k^2}{2} - R_j P_j - X_j Q_j$
+with
 
-$C = (R_j^2 + X_j^2)(P_j^2 + Q_j^2)$
+$$
+B_i=\frac{V_k^2}{2}-(R_iP_i+X_iQ_i),
+\qquad C_i=(R_i^2+X_i^2)(P_i^2+Q_i^2).
+$$
 
-$V_j = \sqrt{B + \sqrt{B^2 - C}}$
+**Step 4 — Compute branch losses.** For branch $i$,
 
-Convergence is monitored through the variation of total active and reactive losses between consecutive iterations.
+$$
+\Delta P_i=R_i\frac{P_i^2+Q_i^2}{V_i^2},
+\qquad
+\Delta Q_i=X_i\frac{P_i^2+Q_i^2}{V_i^2}.
+$$
 
----
+The sweeps are repeated until the convergence criterion is met. The WCNPS study reports a numerical tolerance of $10^{-3}$. The solver returns bus voltages and branch losses for the common objective-function evaluation.
 
-## 6. Implemented Metaheuristics
+## 4. Optimization algorithms
 
-The project contains an abstract base class (`MetaheuristicBase`) that standardizes attributes such as the objective function, number of variables, bounds, and convergence history. Based on this class, three methods were implemented.
+All three methods use the same network data, DG representation, power-flow solver, objective function, and operational constraints. Their differences are confined to the optimization/search procedures and handling of mixed decision variables.
 
-### 6.1 PSO
+| Algorithm | Search mechanism | Mixed-variable treatment |
+|---|---|---|
+| **PSO** | Particle velocity combines inertia, personal best, and swarm best | Continuous capacity updates and integer displacements for installation buses|
+| **JAYA** | Moves candidates toward the current best and away from the current worst | Maintains continuous internal variables and rounds/clamps location components for evaluation |
+| **LMO** | Uses logarithmic-mean combinations of population members, with increasing influence from the best solution | Maintains continuous internal variables and rounds/clamps location components for evaluation |
 
-The `PSO_Optimizer` treats the problem as a mixed-variable optimization problem:
+**PSO** uses inertia weight $w$ and cognitive/social coefficients $c_1$, $c_2$. The values reported in the paper are $w=0.7$ and $c_1=c_2=1.5$.
 
-- continuous variables: updated using traditional velocity and position equations;
-- discrete variables: updated using a discretized version of the velocity, followed by a repair step to avoid duplicated buses.
+**JAYA** does not require algorithm-specific search-control parameters, although general settings such as population size and iteration count are still required.
 
-Main parameters:
+**LMO** uses a stochastic exploration coefficient $\beta$, set to $\beta=1$ in the reported experiments. 
 
-- `w`: inertia weight;
-- `c1`: cognitive component;
-- `c2`: social component;
-- `num_particles`: number of particles;
-- `max_iter`: maximum number of iterations.
+The optimizer classes are based on the common `MetaheuristicBase` abstraction, which standardizes access to candidate bounds, objective evaluation, and optimization histories.
 
-### 6.2 JAYA
+## 5. Framework architecture
 
-The `JAYA_Optimizer` is an algorithm without specific movement control parameters, based on moving candidate solutions toward the best individual and away from the worst individual. The implementation uses an internal continuous vector for all variables, decoding the discrete components by rounding and saturation within the admissible limits.
+The software is organized into four functional layers:
 
-### 6.3 LMO
-
-The `LMO_Optimizer` uses the logarithmic mean to generate new solutions and includes a `beta` parameter to control stochastic perturbation. As with the other algorithms, it operates internally in a continuous space and later decodes the discrete variables. The current implementation is already adapted for mixed-variable problems.
-
----
-
-## 7. Statistical Analysis of Multiple Runs
-
-The `utils/statistical_analysis.py` module adds an important layer to the project: the statistical evaluation of algorithm performance. The `MultipleRunAnalysis` class repeatedly executes the optimizer and stores, for each run:
-
-- best fitness value;
-- best solution found;
-- execution time;
-- convergence history;
-- final losses;
-- total allocated DG power;
-- minimum and maximum voltage magnitudes.
-
-From these results, the code calculates measures such as:
-
-- mean;
-- median;
-- standard deviation;
-- minimum and maximum;
-- quartiles.
-
-In addition, the module supports:
-
-- generation of loss boxplots;
-- comparison of convergence curves;
-- export of results to CSV.
-
-This module is particularly relevant because metaheuristics are stochastic algorithms; therefore, evaluating only a single run may not adequately represent their average behavior.
-
----
-
-## 8. Project Structure
-
+```text
+Network and problem configuration
+  └── network topology, DG model, admissible buses,
+      decision-variable bounds and operating constraints
+                  │
+                  ▼
+Optimization layer: PSO / JAYA / LMO
+  └── propose a mixed-variable candidate x
+                  │
+                  ▼
+Common electrical evaluation
+  ├── decode x into DG bus locations and injections
+  ├── solve MSP power flow
+  ├── calculate active power losses
+  └── evaluate constraint penalties and return fitness
+                  │
+                  ▼
+Multiple-run analysis
+  └── store candidate solutions, convergence,
+      electrical indicators, execution times and statistics
 ```
-gd-opf-bfs/
-├── data/
-│ └── Rede417barrasAdaptado.txt # Data from the 417-branch radial feeder
+
+This separation is the central feature of the framework: **if two optimizers generate the same physical DG configuration, the electrical evaluation and fitness calculation are identical**, irrespective of which search method produced it.
+
+The architecture therefore supports comparison across algorithms and facilitates the integration of additional optimizers without rewriting the electrical network or the power-flow implementation.
+
+## 6. Repository organization
+
+The following structure is based on the project files described in the original repository documentation:
+
+```text
+gd-OPF-BFS/
+├── data/                          # Network input files
 ├── models/
-│ ├── pycache/
-│ ├── init.py
-│ └── radial_network.py # Radial network modeling and DG search space
-├── objectives/
-│ ├── pycache/
-│ ├── init.py
-│ └── obj_functions.py # Objective function with penalties
-├── optimization/
-│ ├── pycache/
-│ ├── base.py # Abstract base class for metaheuristics
-│ ├── init.py
-│ ├── jaya.py # JAYA algorithm implementation
-│ ├── lmo.py # LMO algorithm implementation
-│ └── pso.py # Mixed-variable PSO implementation
+│   └── radial_network.py         # Network, topology, DG search space
 ├── power_flow/
-│ ├── pycache/
-│ ├── init.py
-│ └── power_sum.py # Backward/Forward Sweep power flow
+│   └── power_sum.py              # MSP forward–backward sweep solver
+├── objectives/
+│   └── obj_functions.py          # Active-loss objective and penalties
+├── optimization/
+│   ├── base.py                   # Shared metaheuristic interface
+│   ├── pso.py                    # Mixed-variable PSO
+│   ├── jaya.py                   # Mixed-variable JAYA
+│   └── lmo.py                    # Mixed-variable LMO
 ├── utils/
-│ ├── pycache/
-│ ├── init.py
-│ └── statistical_analysis.py # Multiple runs and statistical analysis
-├── main.py # Main execution script
-├── output_JAYA.txt # Text output of experiments with JAYA
-├── output_LMO.txt # Text output of experiments with LMO
-├── output_PSO.txt # Text output of experiments with PSO
-└── Readme.md # Project documentation
+│   └── statistical_analysis.py   # Repeated-run analysis and plots
+└── main.py                       # Study configuration and execution
 ```
 
----
+| Component | Responsibility |
+|---|---|
+| `models/radial_network.py` | Loads and represents radial feeder data, defines the search space, and maps optimizer variables to DG injections |
+| `power_flow/power_sum.py` | Computes branch flows, voltages, and network losses using MSP |
+| `objectives/obj_functions.py` | Implements `LossMinimizationObjective` and constraint penalties |
+| `optimization/base.py` | Defines the shared metaheuristic abstraction |
+| `optimization/{pso,jaya,lmo}.py` | Implements the three search methods |
+| `utils/statistical_analysis.py` | Manages multiple runs, descriptive statistics, convergence plots, boxplots, and exports |
+| `main.py` | Coordinates data loading, problem configuration, algorithm selection, and execution |
 
-## 9. Main Files and Their Responsibilities
+ To reproduce the paper's experimental setup, load an IEEE 33-bus dataset with the same branch and nodal-demand data as the cited benchmark and ensure the feeder path in `main.py` points to that file.
 
-### `models/radial_network.py`
-
-Responsible for the electrical and topological modeling of the network. It also defines the DG search space and converts the solution produced by the optimizer into nodal generation vectors.
-
-### `power_flow/power_sum.py`
-
-Executes the BFS power flow, calculates nodal voltages, branch flows, and active and reactive losses.
-
-### `objectives/obj_functions.py`
-
-Defines the loss minimization objective function, including penalties for voltage violation, excessive penetration, and repeated buses.
-
-### `optimization/base.py`
-
-Defines the common abstract interface for the optimization algorithms and provides utilities such as the convergence plot.
-
-### `optimization/pso.py`
-
-Implements PSO for continuous and discrete variables, including a repair strategy to ensure distinct buses.
-
-### `optimization/jaya.py`
-
-Implements the JAYA algorithm with discrete-variable decoding by rounding.
-
-### `optimization/lmo.py`
-
-Implements LMO for the DG allocation problem, using the logarithmic mean and controlled perturbation.
-
-### `utils/statistical_analysis.py`
-
-Executes several independent runs, organizes statistical metrics, exports results, and produces comparative visualizations.
-
-### `main.py`
-
-Orchestrates the complete simulation: network loading, base-case power flow calculation, search space definition, algorithm selection, statistical execution, and printing of final results.
-
----
-
-## 10. User Guide
+## 7. Installation and execution
 
 ### Requirements
 
-- Python 3.8 or higher;
-- NumPy;
-- Pandas;
-- Matplotlib.
+- Python 3.8 or later (as specified in the original project documentation)
+- NumPy
+- pandas
+- Matplotlib
 
-### Basic Setup
+Clone the repository and install the listed dependencies:
 
-Open the `main.py` file and configure the main parameters:
+```bash
+git clone https://github.com/mheloisa/gd-OPF-BFS.git
+cd gd-OPF-BFS
+python -m pip install numpy pandas matplotlib
+```
+
+The project is configured through `main.py`:
+
+```bash
+python main.py
+```
+
+Before running, verify the input-feeder path, optimization mode, DG constraints, and the algorithm configuration. Depending on the repository version, additional imports or environment requirements may be necessary.
+
+### Expected feeder-data format
+
+The original README describes a plain-text feeder file with a comment header, base voltage, and one row per branch, containing the sending and receiving buses, branch impedance, and demand at the receiving bus. A minimal illustrative format is:
+
+```text
+# Radial feeder example (illustrative data, NOT the IEEE 33-bus benchmark)
+12.66
+# from_bus to_bus R(ohm) X(ohm) P_load(MW) Q_load(Mvar)
+0  1  0.10  0.10  0.100  0.060
+1  2  0.20  0.15  0.090  0.040
+2  3  0.25  0.12  0.120  0.080
+```
+
+Confirm the exact parsing convention and units in the network loader before preparing a new dataset. In particular, internal bus numbering may differ from the physical bus labels used in the paper.
+
+## 8. Example: IEEE 33-bus study configuration
+
+The following illustrates how to configure the WCNPS 2026 study, without reporting its optimization results.
+
+### 8.1 Study assumptions
+
+| Parameter | Example value |
+|---|---:|
+| Test system | IEEE 33-bus radial distribution network |
+| Number of branches | 32 |
+| Nominal line voltage | 12.66 kV |
+| Total active demand | 3.715 MW |
+| Total reactive demand | 2.300 Mvar |
+| DG units | 5 |
+| Maximum aggregate DG penetration | 35% of total active demand |
+| Maximum aggregate DG capacity | 1.30025 MW |
+| Individual DG upper limit | 0.26005 MW per unit |
+| DG power factor | 0.95 (fixed) |
+| Permissible voltage range | 0.95–1.05 p.u. |
+| Population size | 100 |
+| Maximum iterations | 1,000 |
+| Independent runs per algorithm | 100 |
+
+The capacity limits follow the experimental choice
+
+$$
+P_{\mathrm{DG}}^{\mathrm{tot,max}}=0.35\times3.715=1.30025\;\mathrm{MW},
+$$
+
+$$
+P_{\mathrm{DG},g}^{\max}=\frac{1.30025}{5}=0.26005\;\mathrm{MW}.
+$$
+
+In this particular benchmark, the five identical individual upper bounds sum to the aggregate cap. This is an experimental modeling choice, not a requirement of the general mathematical formulation. Other investigations may use independent bounds for different units while maintaining the aggregate constraint.
+
+### 8.2 Configure the search space
+
+Once an IEEE 33-bus network has been loaded as `feeder`, a search-space configuration consistent with the paper is:
 
 ```python
-# Choose the optimizer
-optimizer_name = "LMO"  # Options: "LMO", "PSO", "JAYA"
+# Configuration excerpt for main.py (not a standalone script).
+n_dg = 5
+penetration_limit = 0.35 * total_load_p
 
-# Problem setup
-n_dg = 10                          # Number of generators
-penetration_limit = 0.30 * total_load_p  # Penetration limit (30%)
-
-# Optimizer parameters
-N_RUNS = 100     # Number of runs
-N_POP = 100      # Population size
-MAX_ITER = 1000  # Number of iterations
-```
-
-The main script executes:
-
-1. reading of the feeder from data/Rede417barrasAdaptado.txt;
-2. calculation of the base-case power flow;
-3. definition of the DG search space;
-4. selection of the metaheuristic algorithm;
-5. execution of multiple independent runs;
-6. generation of statistics, plots, and CSV files.
-
-### 10.0 Input Data Format
-The network file should follow this format:
-```
-# Line 1: Comment
-10.0                           # Base Voltage (kV)
-# from_bus to_bus R(Ω) X(Ω) P_load(MW) Q_load(Mvar)
-0    1    0.1    0.1    0.100    0.060
-1    2    0.2    0.2    0.090    0.040
-2    3    0.3    0.1    0.120    0.080
-...
-```
-
-### 10.1 Define Search Space
-
-The `define_search_space()` method allows you to configure the decision variables.
-
-#### Example 1: Optimize position and power (default mode)
-```python
-feeder.define_search_space(
-    candidate_buses=None,     # None = all buses (except slack)
-    P_min=0.0,                # Minimum power (MW)
-    P_max=1.0,                # Maximum power (MW)
-    n_dg=10,                  # Number of generators
-    decision="pos_P",         # Optimize position + power
-    position_mode="free",     # Free buses
-    q_mode="zero",            # Q = 0
-    verbose=True
-```
-#### Example 2: Optimize only powers (fixed buses)
-```python
-feeder.define_search_space(
-    candidate_buses=[50, 100, 150],  # Predefined fixed buses
-    P_min=0.0,
-    P_max=2.0,
-    n_dg=3,
-    decision="P",             # Optimize only powers
-    q_mode="zero",
-    verbose=True
-)
-```
-#### Example 3: With reactive power control by power factor
-```python
 feeder.define_search_space(
     candidate_buses=None,
-    P_min=0.0,
-    P_max=1.5,
-    n_dg=5,
+    P_min = 0.0,
+    P_max = penetration_limit/n_dg,
+    n_dg=n_dg,
     decision="pos_P",
     position_mode="free",
-    q_mode="pf",              # Q calculated by power factor
-    pf=0.95,                  # Power factor = 0.95
+    q_mode="pf",
+    pf=0.95,
     verbose=True
 )
 ```
-In this case, the reactive power is calculated as:
 
-$Q_{dg,k} = P_{dg,k}\tan\big(\arccos(pf)\big)$
+### 8.3 Select an optimizer and protocol
 
-according to the `apply_dg_from_optimizer()` routine.
+In the relevant configuration section of `main.py`, choose the algorithm and repeated-run settings:
 
-### 10.2 Run the Framework
-bash
-```python main.py```
+```python
+# Example study settings; adapt variable names to the local main.py.
+optimizer_name = "JAYA"    # Alternatives: "PSO", "LMO"
+N_POP = 100
+MAX_ITER = 1000
+N_RUNS = 100
 
-## References
- ### Metaheuristics
-  - **LMO:** Dagal et al. (2025). Logarithmic mean optimization algorithm. *Scientific Reports*. 
-  - **PSO:** Kennedy & Eberhart (1995). Particle swarm optimization. *IEEE ICNN*. 
-  - **JAYA:** Rao (2016). Jaya: A simple and new optimization algorithm. *IJIEC*. 
---- 
-## Authors 
+```
 
-Developed as part of the Master's project in Electrical Engineering (PPgEE - UFCG). 
+The fragments above illustrate documented configuration options; they do not claim to be a complete, directly executable `main.py`. The exact constructor calls for the optimizers and objective function should be retained from the repository's current source code.
 
---- 
+### 8.4 Execution workflow
 
-## ⚠️ Important Notes 
-  
-1. **Convergence:** Does not always guarantee convergence to the global optimum. It is recommended to run multiple times with different seeds; 
-2. **Execution Time:** Varies with the network size and optimizer parameters;
-3. **Voltage Constraints:** Handled via penalization;
-4. **DG Penetration:** Always respect local regulatory limits. 
-   
---- 
-# First Results
+1. Load and validate the IEEE 33-bus radial feeder data.
+2. Evaluate the network without DG to establish the reference operating condition.
+3. Set DG placement/capacity decision variables and electrical constraints.
+4. Select PSO, JAYA, or LMO, preserving a common experimental protocol.
+5. For each optimization candidate, apply DG injections, solve MSP, and compute the penalized fitness.
+6. Repeat the stochastic optimization independently for the specified number of runs.
+7. Inspect feasibility, resulting bus locations and sizes, final losses, voltage profiles, convergence histories, and computational effort.
 
-## Simulation Parameters
-     
-| Parameter                     |               Value |
-| ----------------------------- | ------------------: |
-| Number of buses               |                 418 |
-| Number of branches            |                 417 |
-| Total active load             |           27.360 MW |
-| Total reactive load           |         13.237 Mvar |
-| Base-case active power losses |            0.525 MW |
-| Number of DG units            |                  10 |
-| DG active power range         |    0.0 to 0.8208 MW |
-| DG reactive power model       | Power factor = 0.95 |
-| Population size               |                 100 |
-| Iterations per run            |                1000 |
-| Number of runs per optimizer  |                 100 |
+### 8.5 Example interpretation of a candidate solution
 
-## Statistical Comparison Of the Metaheuristics
+With five DG units, a candidate may be represented as
 
-| Optimizer | Mean Losses (MW) | Median Losses (MW) | Std Dev (MW) | Min (MW) | Max (MW) |  Q1 (MW) |  Q3 (MW) |
-| --------- | ---------------: | -----------------: | -----------: | -------: | -------: | -------: | -------: |
-| LMO       |         0.151005 |           0.152078 |     0.002609 | 0.145263 | 0.154643 | 0.148783 | 0.153038 |
-| PSO       |         0.156376 |           0.152687 |     0.011137 | 0.144661 | 0.201477 | 0.146868 | 0.161899 |
-| JAYA      |         0.152346 |           0.152043 |     0.002829 | 0.147449 | 0.166436 | 0.150760 | 0.153416 |
+$$
+\mathbf{x} = [\,P_{\mathrm{DG},1},\ldots,P_{\mathrm{DG},5},
+ z_1,\ldots,z_5\,]^T.
+$$
 
-## Execution Time Comparison
+The first five entries specify individual active-power injections in MW; the remaining entries identify five distinct admissible connection buses. The electrical evaluator then:
 
-| Optimizer | Mean Time (s) | Median Time (s) | Std Dev (s) |
-| --------- | ------------: | --------------: | ----------: |
-| LMO       |         83.88 |           80.96 |       11.98 |
-| PSO       |        293.12 |          289.64 |       13.43 |
-| JAYA      |        159.49 |          161.61 |       16.24 |
-
-## Voltage Profile Comparison
-
-| Optimizer |     Vmin (p.u.) |     Vmax (p.u.) |
-| --------- | --------------: | --------------: |
-| LMO       | 0.9798 ± 0.0011 | 1.0000 ± 0.0001 |
-| PSO       | 0.9805 ± 0.0004 | 1.0000 ± 0.0000 |
-| JAYA      | 0.9798 ± 0.0016 | 1.0000 ± 0.0000 |
-
-## Best Solution Found by Each Optimizer
-
-| Optimizer | Total DG Power (MW) | DG Penetration | Losses Without DG (MW) | Losses With DG (MW) | Loss Reduction (MW) | Loss Reduction (%) |
-| --------- | ------------------: | -------------: | ---------------------: | ------------------: | ------------------: | -----------------: |
-| LMO       |               8.208 |          30.0% |                  0.525 |               0.145 |               0.379 |             72.31% |
-| PSO       |               8.207 |          30.0% |                  0.525 |               0.145 |               0.380 |             72.42% |
-| JAYA      |               8.170 |          29.9% |                  0.525 |               0.147 |               0.377 |             71.89% |
-
-## DG Allocation - JAYA
-
-| Bus | P_DG (MW) |
-| --: | --------: |
-|  21 |     0.821 |
-|  25 |     0.817 |
-|  34 |     0.821 |
-|  46 |     0.821 |
-|  61 |     0.818 |
-|  64 |     0.821 |
-|  74 |     0.821 |
-| 138 |     0.795 |
-| 147 |     0.821 |
-| 154 |     0.814 |
-
-## DG Allocation - LMO
-
-| Bus | P_DG (MW) |
-| --: | --------: |
-|  23 |     0.821 |
-|  29 |     0.821 |
-|  32 |     0.821 |
-|  47 |     0.821 |
-|  63 |     0.821 |
-|  64 |     0.821 |
-|  71 |     0.821 |
-| 128 |     0.821 |
-| 129 |     0.821 |
-| 136 |     0.821 |
-
-## DG Allocation - PSO
-
-| Bus | P_DG (MW) |
-| --: | --------: |
-|  25 |     0.821 |
-|  49 |     0.821 |
-|  50 |     0.820 |
-|  61 |     0.821 |
-|  70 |     0.821 |
-|  75 |     0.821 |
-| 103 |     0.821 |
-| 129 |     0.821 |
-| 142 |     0.821 |
-| 151 |     0.821 |
-
-## Benchmark Functions
-### 1. Ackley Function 
-| Método |    Média |  Mediana | Desvio padrão | Valor mínimo | Valor máximo | Tempo médio (s) | Mediana do tempo (s) | std do tempo (s) |
-| ------ | -------: | -------: | ------------: | -----------: | -----------: | --------------: | -------------------: | -------------------------: |
-| LMO    | 2.958684 | 2.874047 |      0.188153 |     2.641035 |     3.603306 |            5.88 |                 4.68 |                       2.03 |
-| PSO    | 5.398165 | 2.637531 |      6.203589 |     2.637531 |    20.757780 |            2.81 |                 2.80 |                       0.04 |
-| JAYA   | 2.637531 | 2.637531 |      0.000000 |     2.637531 |     2.637531 |            2.09 |                 2.09 |                       0.05 |
-
-### 2. Rastrigin Function
-| Método |     Média |   Mediana | Desvio padrão | Valor mínimo | Valor máximo | Tempo médio (s) | Mediana do tempo (s) | std do tempo (s) |
-| ------ | --------: | --------: | ------------: | -----------: | -----------: | --------------: | -------------------: | -------------------------: |
-| LMO    | 15.880129 | 15.660704 |      4.101598 |     9.137185 |    24.028837 |            6.38 |                 5.78 |                       2.58 |
-| PSO    |  5.242847 |  5.000000 |      0.532900 |     5.000000 |     7.310626 |            2.70 |                 2.67 |                       0.13 |
-| JAYA   |  9.393680 |  9.609105 |      1.090051 |     6.583591 |    10.872158 |            1.94 |                 1.93 |                       0.04 |
+- converts each active DG injection to reactive injection using the specified power factor;
+- subtracts DG injections from nodal demands;
+- runs the MSP power flow;
+- computes total branch active losses and checks voltage limits;
+- returns the corresponding fitness to the optimizer.
 
 
+## 9. Other configuration options
 
 
+### Decision variables
 
-## 12. Current Limitations
+| `decision` | Meaning | Variables optimized |
+|---|---|---|
+| `"pos_P"` | Joint siting and sizing | Installation buses and active DG capacities |
+| `"P"` | Fixed DG locations | Active DG capacities only |
 
-Although functional and well structured, the project still presents some limitations that are inherent to its current development stage:
+### Candidate-bus selection
 
-- the main formulation is single-objective;
-- the current objective function calls `optimize_Q=False`, meaning that reactive power is not yet directly optimized in the main experiment;
-- an interactive dashboard is still required to make the framework more intuitive and visually attractive.
+| `position_mode` | Meaning |
+|---|---|
+| `"free"` | Eligible non-slack buses are candidates |
+| `"fixed"` | Search is restricted to `candidate_buses` |
 
-These points, however, also represent natural directions for future development of the framework.
+### Reactive-power treatment
 
---- 
+| `q_mode` | Interpretation | Relation to the WCNPS paper |
+|---|---|---|
+| `"pf"` | Calculate reactive injection from fixed power factor | **Used**, with `pf=0.95` |
+| `"zero"` | Set DG reactive injection to zero | Alternative study option |
+| `"limits"` | Expose a reactive-power search range through `Q_min` and `Q_max` | **Not evaluated** in the published formulation; verify integration with the objective and optimizer before using |
 
-**Version:** 1.2.0 
+For example, to optimize only active DG sizes at three predetermined buses, the documented interface uses:
 
-**Last Updated:** Abril 2026
+```python
+feeder.define_search_space(
+    candidate_buses=[5, 14, 30],  # Illustrative bus identifiers
+    P_min=0.0,
+    P_max=0.5,
+    n_dg=3,
+    decision="P",
+    q_mode="zero",
+    verbose=True,
+)
+```
+
+This is a different study formulation from simultaneous siting and sizing, and its individual and aggregate capacity limits should be selected independently.
+
+## 10. Multiple-run analysis
+
+Because PSO, JAYA, and LMO are stochastic population-based methods, a single optimization run is not sufficient to characterize algorithm behavior. The `MultipleRunAnalysis` class in `utils/statistical_analysis.py` supports repeated experiments and records quantities such as:
+
+- final objective/fitness and best candidate solution;
+- active power losses and DG capacity allocation;
+- bus-voltage magnitudes and feasibility indicators;
+- convergence history and computational time.
+
+The associated analysis can calculate descriptive indicators such as mean, median, standard deviation, minimum, maximum, and quartiles. It also supports CSV export and visual comparisons including boxplots and convergence curves.
+
+For meaningful comparisons, check whether a stored fitness value includes constraint penalties. Penalized fitness is not interchangeable with physical active power losses, particularly for infeasible candidates.
+
+
+### Authors
+
+**Maria Heloisa de P. Silva**, **Benemar A. de Souza**, and **Núbia S. D. Brito**  
+Department of Electrical Engineering, Federal University of Campina Grande (UFCG), Brazil.
+
+This framework was developed in the context of academic research in electrical power distribution systems and optimization.
